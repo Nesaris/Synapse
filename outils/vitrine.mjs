@@ -164,7 +164,7 @@ if (Number(rythme) > 0) {
     const ev = qui === 'kimi'
       ? { ns: 'shared', kind: 'decision', title: `On garde qwen pour le routeur (revu ${n})`, body: 'décision', tags: ['decision'] }
       : qui === 'mapmylan'
-        ? { ns: 'shared', kind: 'network.change', title: `Port 8120 ouvert sur 10.30.10.${10 + n % 40}`, body: '', tags: ['reseau'] }
+        ? { ns: 'shared', kind: 'network.change', title: `Port 8120 ouvert sur 192.0.2.${10 + n % 40}`, body: '', tags: ['reseau'] }
         : { ns: 'shared', kind: 'security.alert', title: `Menace extérieure non bloquée : 198.51.100.${n % 250} (score ${150 + n % 120})`,
             body: '', tags: ['securite'], meta: { gravite: n % 11 === 0 ? 'critique' : 'eleve' } };
     try {
