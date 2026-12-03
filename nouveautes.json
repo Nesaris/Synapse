@@ -1,5 +1,12 @@
 [
   {
+    "version": "4.16.2",
+    "date": "2026-12-04",
+    "points": [
+      "Image : Node 24.22.3 et paquets du système remis au niveau du jour de la publication (failles hautes de Node, de BusyBox et d’OpenSSL corrigées)."
+    ]
+  },
+  {
     "version": "4.16.1",
     "date": "2026-11-23",
     "points": [
