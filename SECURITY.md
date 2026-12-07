@@ -531,3 +531,7 @@ Aucun contrôle ne change de statut ; aucun changement de comportement du servic
 - images publiées sous ghcr.io/nesaris.
 
 Contrôles rejoués avant livraison : gitleaks sur tout l'historique (aucune fuite), identité et fuseau des nouveaux commits (CodexX64, UTC, aucune mention d'outil), liste d'anonymat sur l'arbre et les nouveaux commits (aucune correspondance).
+
+## Suivi du 2026-12-07 (4.16.4) : icônes PNG
+
+Aucun contrôle ne change de statut. Deux images statiques ajoutées (`ui/icone-180.png`, `ui/icone-512.png`), servies sans session comme l’icône SVG ; générées depuis le tracé du logo, sans métadonnées.
