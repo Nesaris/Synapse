@@ -729,7 +729,7 @@ const routes = {
       limite: Math.min(20, Number(b.limit) || 6),
       budget: Math.min(5000, Number(b.budget) || 1200),
       signature: b.signature,
-      search, embed: t => embedder.embed(t),
+      search, embed: t => embedder.query(t),
     });
     /* Les autres cerveaux concernés par la question, avec leur état : un
        service qui ne sait pas répondre sait au moins qui sait. */
