@@ -90,3 +90,30 @@ test('trace (v4.1) : chaque étape réellement faite, mesurée ; les seuils rée
   const r2 = await search(db, { q: 'proxmox redémarré', ns: 'shared', limit: 5, embed: async () => { throw new Error('ollama injoignable'); } });
   assert.match(r2.trace.etapes.find(e => e.nom === 'vectorisation').saute, /panne : ollama injoignable/);
 });
+
+test('couverture : un mot banal partagé ne passe plus devant la réponse trouvée par le sens', async () => {
+  const openDb = require('./db.js').open;
+  const ingest = require('./ingest.js');
+  const { search } = require('./search.js');
+  const { vecToBlob } = require('./db.js');
+  const os = require('node:os'), path = require('node:path'), fs = require('node:fs');
+  const db = openDb(path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'syn-')), 't.db'));
+  const a = ingest.insert(db, { kind: 'incident.storage', title: 'Disque plein sur srv-app-01', body: 'Les journaux ont rempli /var.' }, 'banc');
+  const b = ingest.insert(db, { kind: 'incident.power', title: 'Coupure électrique', body: 'Arrêt propre des serveurs.' }, 'banc');
+  const c = ingest.insert(db, { kind: 'note', title: 'Plan d’adressage', body: 'VLAN 10 serveurs, 20 postes.' }, 'banc');
+  /* le moteur de sens place le disque en premier, la coupure en troisième */
+  const vecs = { [a.id]: [1, 0, 0], [c.id]: [0.8, 0.6, 0], [b.id]: [0.6, 0.8, 0] };
+  for (const [id, v] of Object.entries(vecs))
+    db.prepare('UPDATE chunks SET vec=?, dim=3, model=?, embedded=1 WHERE entry_id=?').run(vecToBlob(v), 'essai', Number(id));
+  const r = await search(db, { q: 'plus de place sur le serveur applicatif', ns: 'shared', limit: 5, embed: async () => Float32Array.from([1, 0, 0]) });
+  assert.equal(r.hits[0].title, 'Disque plein sur srv-app-01', JSON.stringify(r.hits.map(h => [h.title, h.parts])));
+  /* une recherche exacte garde tout le poids du lexical */
+  const e = await search(db, { q: 'coupure électrique', ns: 'shared', limit: 5, embed: async () => Float32Array.from([1, 0, 0]) });
+  assert.equal(e.hits[0].title, 'Coupure électrique');
+  db.close();
+});
+
+test('les mots qui posent la question ne partent pas à la recherche', () => {
+  assert.deepEqual(parse('pourquoi le switch coupe ?').toks, ['switch', 'coupe']);
+  assert.deepEqual(parse('comment nommer un serveur').toks, ['nommer', 'serveur']);
+});

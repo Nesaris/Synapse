@@ -31,12 +31,18 @@ const VEC = require('./vecteurs.js');
    pour que le niveau et la fraîcheur départagent à rang égal. */
 const K_RRF = 12;
 const W = { lex: 1.0, vec: 1.0, graph: 0.55 };
+/* Une entrée qui ne couvre presque rien de la question garde ce plancher :
+   elle reste trouvable, elle ne s'impose plus. */
+const PLANCHER_COUV = Number(process.env.SYNAPSE_PLANCHER_COUV || 0.08);
 /* Bornés sous l'écart entre deux rangs : ils départagent, ils n'inversent pas. */
 const LEVEL_BOOST = { L3: 0.055, L2: 0.040, L1: 0.025, L0: 0 };
 
 const STOP = new Set(('le la les de des du un une et ou a au aux en dans sur pour par avec sans ce ' +
   'cette ces que qui quoi est sont ete etre il elle on nous vous ils elles se sa son ses leur leurs ' +
-  'plus moins tres bien mal pas ne y d l n s c j m t je tu il').split(' '));
+  'plus moins tres bien mal pas ne y d l n s c j m t je tu il ' +
+  /* les mots qui posent la question ne disent pas quoi chercher */
+  'pourquoi comment quand quel quelle quels quelles combien est-ce est-il est-elle a-t-il a-t-elle ' +
+  'peut-on faut-il y-a-t-il qu que-s what why how when which who where the of to is are').split(' '));
 
 const ASK = /(^|\s)(pourquoi|comment|quand|qui|quoi|quel|quelle|quels|quelles|ou|est-ce|combien|c'est quoi)(\s|$)|\?\s*$/i;
 
@@ -133,6 +139,46 @@ function lexical(db, p, ns, limit) {
   }
 }
 
+/* couverture
+   BM25 classe, mais ne dit pas si le premier a répondu à la question ou
+   s'il n'en partage qu'un mot banal. « plus de place sur le serveur
+   applicatif » trouvait d'abord une coupure de courant : elle contenait
+   « serveurs », rien d'autre. Dans la fusion par rang, ce premier-là pesait
+   autant que le vrai premier du moteur de sens, et le dépassait dès qu'il
+   était aussi cité plus bas par l'autre moteur.
+
+   La couverture mesure la part de la question qu'une entrée contient, chaque
+   terme pesant sa rareté (IDF) : un nom de machine compte, « serveur » peu.
+   Elle pondère la voix du moteur lexical dans la fusion. Une entrée qui
+   contient tous les termes garde tout son poids : rien ne change pour les
+   noms d'hôtes, les références, les recherches exactes. */
+const COUVERTURE_MAX_TERMES = 12;
+function couverture(db, p, lex) {
+  const termes = [...new Set(p.toks)].slice(0, COUVERTURE_MAX_TERMES);
+  if (termes.length < 2 || !lex.length || p.filters.phrase) return;
+  let total;
+  try { total = db.prepare('SELECT count(*) n FROM entries WHERE archived = 0').get().n || 1; } catch { return; }
+  const ids = lex.map(l => l.id);
+  const ph = ids.map(() => '?').join(',');
+  const poids = new Map(ids.map(id => [id, 0]));
+  let somme = 0;
+  for (const t of termes) {
+    const q = ftsQuery([t]);
+    let df, dans;
+    try {
+      df = db.prepare('SELECT count(*) n FROM fts WHERE fts MATCH ?').get(q).n;
+      dans = db.prepare(`SELECT rowid AS id FROM fts WHERE fts MATCH ? AND rowid IN (${ph})`).all(q, ...ids);
+    } catch { return; }
+    /* Un terme absent de toute la mémoire compte aussi, au plus fort : le
+       moteur lexical n'a alors rien à dire sur cette part de la question. */
+    const idf = Math.log(1 + (total - df + 0.5) / (df + 0.5));
+    somme += idf;
+    for (const r of dans) poids.set(r.id, poids.get(r.id) + idf);
+  }
+  if (somme <= 0) return;
+  for (const l of lex) l.couv = Math.min(1, poids.get(l.id) / somme);
+}
+
 /* filtre seul, sans termes */
 function filterOnly(db, p, ns, limit) {
   const { sql, args } = whereClause(p, ns);
@@ -222,7 +268,8 @@ function fuse(lists) {
     for (const it of items) {
       let e = acc.get(it.id);
       if (!e) { e = { id: it.id, score: 0, why: [], parts: {} }; acc.set(it.id, e); }
-      const c = w / (K_RRF + it.rank + 1);
+      /* le lexical pèse ce qu'il couvre de la question (voir couverture) */
+      const c = w * (it.couv === undefined ? 1 : PLANCHER_COUV + (1 - PLANCHER_COUV) * it.couv * it.couv) / (K_RRF + it.rank + 1);
       e.score += c;
       e.parts[name] = +c.toFixed(4);
       e.why.push(name === 'graph' && it.relation ? 'graphe:' + it.relation : name);
@@ -285,6 +332,7 @@ async function search(db, opts) {
   let tt = performance.now();
   const mesure = k => { const n = performance.now(); T[k] = +(n - tt).toFixed(2); tt = n; };
   const lex = lexical(db, p, ns, POOL);
+  couverture(db, p, lex);
   mesure('lexical');
 
   /* --- sortie anticipée ---
