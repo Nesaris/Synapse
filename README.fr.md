@@ -132,6 +132,19 @@ redémarre seul pour appliquer un changement (le processus du conteneur le
 supervise). Les valeurs vivent dans `reglages.json`, dans le volume de
 données ; les secrets y sont scellés par la clé maîtresse.
 
+## Modèle des vecteurs et mesure
+
+La recherche par le sens dépend du modèle des vecteurs réglé dans Ollama.
+`nomic-embed-text` ne comprend bien que l’anglais ; pour une mémoire en
+français ou dans une autre langue, `embeddinggemma` (`ollama pull
+embeddinggemma`) donne de bien meilleurs résultats. Changer le réglage
+suffit : les vecteurs sont refaits en fond, sans interruption.
+
+`node outils/banc-memoire.js` mesure la recherche sur un corpus d’essai
+(bonne réponse en premier, dans les cinq premiers, latence) ; avec
+`OLLAMA_URL` et `EMBED_MODEL`, il mesure aussi le modèle des vecteurs. À
+relancer avant de changer un réglage de la recherche.
+
 ## Interfaces
 
 | Chemin | Ce qu'on y fait |

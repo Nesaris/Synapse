@@ -535,3 +535,14 @@ Contrôles rejoués avant livraison : gitleaks sur tout l'historique (aucune fui
 ## Suivi du 2026-12-07 (4.16.4) : icônes PNG
 
 Aucun contrôle ne change de statut. Deux images statiques ajoutées (`ui/icone-180.png`, `ui/icone-512.png`), servies sans session comme l’icône SVG ; générées depuis le tracé du logo, sans métadonnées.
+
+## Suivi du 2026-12-16 (4.17.0) : justesse de la recherche, modèle des vecteurs
+
+Aucun contrôle ne change de statut. Aucune route nouvelle, aucun droit modifié.
+
+- fusion des moteurs : la voix du moteur lexical est pondérée par la part de la question que l’entrée couvre (`src/search.js`, couverture) ; les requêtes FTS ajoutées sont paramétrées, bornées à 12 termes et à la liste des identifiants déjà rendus par la recherche dans l’espace autorisé : aucune lecture hors de l’espace de l’appelant ;
+- vectorisation : consignes par famille de modèles, envoi par lots à `/api/embed` avec réponse bornée (32 Mo) et délai, repli sur `/api/embeddings` ; les vecteurs d’un autre modèle sont écartés de la recherche et refaits en fond (`src/embed.js`, `src/vecteurs.js`) ; rien ne sort vers une autre adresse que celle d’Ollama déjà réglée ;
+- `/v1/stats` rend deux champs de plus (`langues`, `a_refaire`), sans donnée de la mémoire ;
+- correctif : `/v1/brief` appelait une méthode absente du vectoriseur ; l’erreur était absorbée et le briefing ne cherchait que par mots.
+
+Essais : 109 (service), 141 avec le serveur réel et le socle, tous passés. Banc de mesure : `outils/banc-memoire.js`.

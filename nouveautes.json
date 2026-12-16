@@ -1,5 +1,16 @@
 [
   {
+    "version": "4.17.0",
+    "date": "2026-12-16",
+    "points": [
+      "Recherche nettement plus juste sur les questions posées avec d’autres mots que la mémoire : un mot banal partagé (« serveur », « réseau ») ne fait plus passer une mauvaise entrée devant la bonne. Sur le banc de mesure livré (30 questions, dont 23 reformulées), la bonne réponse arrive en premier dans 97 % des cas avec un modèle de vecteurs multilingue, contre 77 % avant.",
+      "Modèle des vecteurs : chaque modèle reçoit maintenant les consignes qu’il attend devant un document et devant une question. nomic-embed-text ne comprend bien que l’anglais : pour une mémoire en français ou dans une autre langue, choisis embeddinggemma dans les réglages (à télécharger dans Ollama). Le tableau de bord le signale.",
+      "Changer de modèle des vecteurs ne demande plus rien : les vecteurs sont refaits en fond, sans coupure, et la recherche n’utilise jamais ensemble les vecteurs de deux modèles. Après cette mise à jour, ils sont remis à niveau tout seuls ; l’avancement se lit dans le tableau de bord.",
+      "Correctif : le briefing remis aux IA avant de répondre (celui du Hub et des services) n’utilisait que la recherche par mots ; il utilise maintenant aussi la recherche par le sens.",
+      "Vectorisation plus rapide : les morceaux partent par lots vers Ollama (un par un sur un Ollama ancien)."
+    ]
+  },
+  {
     "version": "4.16.4",
     "date": "2026-12-07",
     "points": [
