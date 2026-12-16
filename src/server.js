@@ -186,7 +186,9 @@ repriseEnFond();
 setInterval(() => ACT.purge(db), 600000).unref?.();
 PLANIF.demarre(db, reecritTitre);
 const embedder = new Embedder();
-startWorker(db, embedder);
+VEC.modele(embedder.model);
+/* des vecteurs refaits sur place : l'index compact garde leurs anciens codes, on le reconstruit */
+const vectorisation = startWorker(db, embedder, { surReprise: () => VEC.invalider() });
 
 /* apprentissage de fond
    Titrer les échanges puis en distiller la fiche : deux appels au modèle,
@@ -421,7 +423,7 @@ const routes = {
       return send(res, 200, {
         activite: ACT.resume(db, { jours: Math.min(30, Number(ctx.url.searchParams.get('days') || 7)) }),
         apprentissage: APP.resumeGlobal(db, { limite: Math.min(200, Math.max(6, Number(ctx.url.searchParams.get('evenements') || 6))) }),
-        embedder: { model: embedder.model, ok: embedder.ok },
+        embedder: { model: embedder.model, ok: embedder.ok, langues: embedder.famille.langues, a_refaire: vectorisation.etat.perimes },
         redacteur: LLM.etat(),
         /* l'index vectoriel compact (5.0) : taille, mémoire, dernière recherche */
         index_vectoriel: VEC.etat(),
@@ -452,7 +454,9 @@ const routes = {
       namespaces: Object.fromEntries(byNs.map(r => [r.ns, r.n])),
       links: db.prepare(`SELECT count(*) n FROM links`).get().n,
       chunks: { embedded: done, pending: pend, skipped: skip },
-      embedder: { model: embedder.model, ok: embedder.ok, last_error: embedder.lastError },
+      embedder: { model: embedder.model, ok: embedder.ok, last_error: embedder.lastError,
+        /* ce que le modèle comprend ('en' = anglais seulement, 'multi', null = inconnu) et ce qui reste à refaire */
+        langues: embedder.famille.langues, a_refaire: vectorisation.etat.perimes },
       failed_queries: db.prepare(`SELECT count(*) n FROM failed_queries`).get().n
     });
   },

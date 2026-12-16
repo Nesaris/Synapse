@@ -79,12 +79,25 @@ function ajouter(idx, chunkId, entryId, v) {
   if (chunkId > idx.maxChunk) idx.maxChunk = chunkId;
 }
 
+/* Le modèle en service. Deux modèles différents peuvent rendre des vecteurs
+   de même taille qui ne se comparent pas : un vecteur d'un autre modèle est
+   écarté de la recherche jusqu'à ce que le worker l'ait refait. Même modèle,
+   ancienne consigne : il reste comparable, il sert en attendant.
+   Sans modèle déclaré (essais, outils), aucun tri. */
+let modeleBase = null;
+function modele(base) {
+  const b = base ? String(base).replace(/#\d+$/, '') : null;
+  if (b !== modeleBase) { modeleBase = b; caches.clear(); }
+}
+const SQL_COMPATIBLE = `(?1 IS NULL OR c.model IS NULL OR c.model = ?1 OR substr(c.model, 1, length(?1) + 1) = ?1 || '#')`;
+const compatible = () => modeleBase;
+
 const SQL_MORCEAUX = `SELECT c.id AS cid, c.entry_id AS eid, c.vec AS v FROM chunks c JOIN entries e ON e.id = c.entry_id
-  WHERE c.embedded = 1 AND c.vec IS NOT NULL AND e.ns = ? AND c.id > ? ORDER BY c.id`;
+  WHERE ${SQL_COMPATIBLE} AND c.embedded = 1 AND c.vec IS NOT NULL AND e.ns = ?2 AND c.id > ?3 ORDER BY c.id`;
 
 function compter(db, ns) {
   return db.prepare(`SELECT COUNT(*) n FROM chunks c JOIN entries e ON e.id = c.entry_id
-    WHERE c.embedded = 1 AND c.vec IS NOT NULL AND e.ns = ?`).get(ns).n;
+    WHERE ${SQL_COMPATIBLE} AND c.embedded = 1 AND c.vec IS NOT NULL AND e.ns = ?2`).get(modeleBase, ns).n;
 }
 
 /* Construction complète, en flux : jamais tous les vecteurs en mémoire à la fois. */
@@ -94,7 +107,7 @@ function construire(db, ns) {
   if (!total || total > MAX_MORCEAUX) return null;
   /* 1. la moyenne de centrage, sur un échantillon */
   let dim = 0, somme = null, nb = 0;
-  for (const r of db.prepare(SQL_MORCEAUX + ` LIMIT ${ECHANTILLON_MOYENNE}`).iterate(ns, 0)) {
+  for (const r of db.prepare(SQL_MORCEAUX + ` LIMIT ${ECHANTILLON_MOYENNE}`).iterate(modeleBase, ns, 0)) {
     const v = blobToVec(r.v);
     if (!dim) { dim = v.length; somme = new Float64Array(dim); }
     if (v.length !== dim) continue;
@@ -107,7 +120,7 @@ function construire(db, ns) {
   /* 2. les codes de tous les morceaux */
   const idx = nouveau(dim, moyenne);
   agrandir(idx, total);
-  for (const r of db.prepare(SQL_MORCEAUX).iterate(ns, 0)) {
+  for (const r of db.prepare(SQL_MORCEAUX).iterate(modeleBase, ns, 0)) {
     const v = blobToVec(r.v);
     if (v.length !== dim) continue;      /* un vecteur d'un ancien modèle : écarté, comme avant */
     ajouter(idx, r.cid, r.eid, v);
@@ -121,7 +134,7 @@ function completer(db, ns, idx) {
   const dernier = db.prepare(`SELECT COALESCE(MAX(id), 0) m FROM chunks WHERE embedded = 1 AND vec IS NOT NULL`).get().m;
   if (dernier <= idx.maxChunk) return 0;
   let n = 0;
-  for (const r of db.prepare(SQL_MORCEAUX).iterate(ns, idx.maxChunk)) {
+  for (const r of db.prepare(SQL_MORCEAUX).iterate(modeleBase, ns, idx.maxChunk)) {
     const v = blobToVec(r.v);
     if (v.length !== idx.dim) continue;
     if (idx.n >= MAX_MORCEAUX) return -1;
@@ -192,9 +205,9 @@ function proches(db, ns, qvec, limit, garde = null) {
   /* 3. re-classement exact sur les vrais vecteurs ; l'archivage est lu maintenant */
   const best = new Map();
   const lire = db.prepare(`SELECT c.entry_id AS id, c.vec AS v FROM chunks c JOIN entries e ON e.id = c.entry_id
-    WHERE c.id IN (SELECT value FROM json_each(?)) AND e.archived = 0`);
+    WHERE ${SQL_COMPATIBLE} AND c.id IN (SELECT value FROM json_each(?2)) AND e.archived = 0`);
   for (let a = 0; a < cands.length; a += 2000) {
-    for (const r of lire.iterate(JSON.stringify(cands.slice(a, a + 2000)))) {
+    for (const r of lire.iterate(modeleBase, JSON.stringify(cands.slice(a, a + 2000)))) {
       const v = blobToVec(r.v);
       if (v.length !== qvec.length) continue;
       let dot = 0;
@@ -219,4 +232,4 @@ function etat() {
   }));
 }
 
-module.exports = { proches, index, invalider, etat, MAX_MORCEAUX, CANDIDATS_MIN };
+module.exports = { proches, index, invalider, etat, modele, compatible, SQL_COMPATIBLE, MAX_MORCEAUX, CANDIDATS_MIN };

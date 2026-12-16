@@ -2003,7 +2003,9 @@ function majBord(){
   const rd=s&&s.redacteur||{},em=s&&s.embedder||{};
   poser('#blMod','liens tracés <b>'+fmtN(CONNEXIONS.n)+'</b> / '+fmtN(CONNEXIONS.base)+' en base'+(CONNEXIONS.coupe?' (coupé à 20 000)':'')+(CONNEXIONS.sans?' · '+CONNEXIONS.sans+' hors scène':'')+
     '<br>fiches <b>'+fmtN(CONNEXIONS.fiches.length)+'</b><br>réponses <b>'+esc(rd.modele||'—')+'</b> '+(rd.distant?esc(rd.fournisseur||'')+' (distant)':'· local')+
-    '<br>vecteurs <b>'+esc(em.model||'—')+'</b> '+(em.ok?'· joignable':'· injoignable'));
+    '<br>vecteurs <b>'+esc(em.model||'—')+'</b> '+(em.ok?'· joignable':'· injoignable')+
+    (em.langues==='en'?'<br>ce modèle ne comprend bien que l’anglais : pour une autre langue, choisir embeddinggemma dans les réglages':'')+
+    (em.a_refaire?'<br>vecteurs en cours de remise à jour : <b>'+fmtN(em.a_refaire)+'</b> restants':''));
   $('#bfMod').textContent='liens · '+(CONNEXIONS.t?heureDe(CONNEXIONS.t):'—')+' · '+ht;
 }
 async function chargerAValider(){

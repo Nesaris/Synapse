@@ -20,7 +20,8 @@ const SPEC_SYNAPSE = {
 const REGLAGES_SYNAPSE = [
   { env: 'OLLAMA_URL', groupe: 'Modèles', libelle: 'Adresse d’Ollama', exemple: 'http://ollama:11434', depuis: '3.8.0',
     aide: 'Calcule les vecteurs de la recherche et répond aux questions. Injoignable : la recherche plein texte marche quand même.' },
-  { env: 'EMBED_MODEL', groupe: 'Modèles', libelle: 'Modèle des vecteurs', depuis: '3.8.0' },
+  { env: 'EMBED_MODEL', groupe: 'Modèles', libelle: 'Modèle des vecteurs', exemple: 'embeddinggemma', depuis: '3.8.0',
+    aide: 'Il doit être téléchargé dans Ollama. nomic-embed-text ne comprend bien que l’anglais ; pour le français ou une autre langue : embeddinggemma. Changer de modèle refait les vecteurs en fond, sans interruption.' },
   { env: 'ANSWER_MODEL', groupe: 'Modèles', libelle: 'Modèle des réponses (Ollama)', depuis: '3.8.0' },
   { env: 'LLM_FOURNISSEUR', groupe: 'IA distante (facultatif)', libelle: 'Fournisseur des réponses', depuis: '3.8.0',
     noms: { ollama: 'Ollama (local)', kimi: 'Kimi', openai: 'OpenAI', compatible: 'API compatible OpenAI' } },

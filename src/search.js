@@ -213,7 +213,8 @@ function vector(db, qvec, p, ns, limit) {
   const rows = db.prepare(`
     SELECT c.entry_id AS id, c.vec AS v
     FROM chunks c JOIN entries e ON e.id = c.entry_id
-    WHERE c.embedded = 1 AND c.vec IS NOT NULL AND ${sql}`).iterate(...args);
+    WHERE (? IS NULL OR c.model IS NULL OR c.model = ? OR substr(c.model, 1, length(?) + 1) = ? || '#')
+      AND c.embedded = 1 AND c.vec IS NOT NULL AND ${sql}`).iterate(...Array(4).fill(VEC.compatible()), ...args);
 
   const dim = qvec.length;
   const best = new Map();
