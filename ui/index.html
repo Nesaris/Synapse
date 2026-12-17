@@ -648,7 +648,7 @@ function renderJournal(onlyToday){const list=[...N].filter(n=>n.at).sort((a,b)=>
     return`<div class="day">${esc(fmtD(all[0].at))} · ${all.length}</div>`+it.map(n=>`<button class="li" data-id="${n.id}"><i style="background:${GROUPS[n.g].c}"></i><span>${esc(n.title)}</span><small>${esc(gName(GROUPS[n.g]))}</small></button>`).join('')+(all.length>5?`<button class="more" data-day="${k}">${esc(o?t('less'):t('more',all.length-5))}</button>`:'')}).join('')+(ks.length>jDays?`<button class="more" data-days>${esc(t('more',ks.length-jDays))}</button>`:''):`<div class="quiet">${esc(t(onlyToday?'j.empty':'r.empty'))}</div>`)}
 let rev=[],revMore=false;
 async function openReview(){openModal('review',true);dash.innerHTML=head(t('r.title'))+`<div class="quiet">${esc(t('loading'))}</div>`;
-  try{rev=(await api('/v1/liens/proposes?limit=50')).proposes||[]}catch{rev=[]}if(modal==='review')renderReview()}
+  try{rev=(await api('/v1/liens/proposes?limit=50&ns='+encodeURIComponent(NS))).proposes||[]}catch{rev=[]}if(modal==='review')renderReview()}
 function renderReview(){const it=revMore?rev:rev.slice(0,5);
   dash.innerHTML=head(t('r.title'))+`<div class="lead">${esc(t('r.sub'))}</div>`+(rev.length?it.map(p=>`<div class="pair" data-p="${p.id}">
     <button class="li" data-id="${p.a.id}"><i style="background:${colorOf(p.a.id)}"></i><span>${esc(p.a.titre||'#'+p.a.id)}</span><small>${esc(p.a.source||'')}</small></button>

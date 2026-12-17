@@ -1279,7 +1279,8 @@ const routes = {
           (SELECT id, count(*) n FROM (SELECT from_id id FROM links UNION ALL SELECT to_id FROM links) GROUP BY id ORDER BY n DESC LIMIT 40) d
           JOIN entries e ON e.id = d.id WHERE ${VIVE} ORDER BY d.n DESC LIMIT 8`).all(ns, fiches).map(titre),
       a_suivre: {
-        a_relier: table('liens_proposes') ? n(`SELECT count(*) n FROM liens_proposes WHERE statut = 'propose'`) : 0,
+        /* celles de l'espace affiché : une proposition de la mémoire n'a rien à faire au compteur du savoir */
+        a_relier: table('liens_proposes') ? n(`SELECT count(*) n FROM liens_proposes p JOIN entries ea ON ea.id = p.a JOIN entries eb ON eb.id = p.b WHERE p.statut = 'propose' AND (ea.ns = ? OR eb.ns = ?)`, ns, ns) : 0,
         a_valider: table('h_remontees') ? n(`SELECT count(*) n FROM h_remontees WHERE statut = 'a_valider'`) : 0,
         lecons: table('lecons') ? n(`SELECT count(*) n FROM lecons WHERE active = 1`) : 0,
         outils: table('outils') ? n(`SELECT count(*) n FROM outils WHERE statut = 'publie'`) + 1 : 1,
@@ -1319,7 +1320,7 @@ const routes = {
   'GET /v1/liens/proposes': async (req, res, ctx) => {
     if (!can(ctx.src, 'read')) return send(res, 403, { error: 'portée read requise' });
     const statut = ctx.url.searchParams.get('statut') || 'propose';
-    send(res, 200, { proposes: LP.proposes(db, { lisible: ns => nsAllowed(ctx.src, ns), statut, limite: Number(ctx.url.searchParams.get('limit')) || 50 }), par_cerveau: LP.parCerveau(db) });
+    send(res, 200, { proposes: LP.proposes(db, { lisible: ns => nsAllowed(ctx.src, ns), statut, espace: ctx.url.searchParams.get('ns') || null, limite: Number(ctx.url.searchParams.get('limit')) || 50 }), par_cerveau: LP.parCerveau(db) });
   },
   /* Confirmer ou refuser une proposition : un geste humain, journalisé (les IA passent par MCP). */
   'POST /v1/liens/proposes/decider': async (req, res, ctx) => {

@@ -35,6 +35,9 @@ test('liens proposés : une même clé chez deux sources ; jamais chez la même,
   assert.ok(p.some(x => [x.a.id, x.b.id].sort().join() === [a, b].sort().join() && x.raison === 'cle' && x.detail === 'ip:192.0.2.11'), JSON.stringify(p.map(x => [x.a.source, x.b.source, x.detail])));
   assert.ok(p.every(x => x.a.source !== x.b.source), 'jamais entre deux entrées de la même source');
   assert.ok(!p.some(x => x.detail === 'port:443'), 'une clé portée par plus de 50 entrées est du bruit');
+  // Par espace (4.18) : la liste du savoir ne montre pas les propositions de la mémoire.
+  assert.equal(LP.proposes(db, { limite: 100, espace: 'savoir' }).length, 0);
+  assert.equal(LP.proposes(db, { limite: 100, espace: 'shared' }).length, p.length);
 });
 
 test('liens proposés : un sens très proche entre deux sources, pas un sens éloigné', () => {

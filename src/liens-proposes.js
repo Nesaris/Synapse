@@ -111,9 +111,9 @@ const forme = r => ({ id: r.id, raison: r.raison, detail: r.detail, score: r.sco
   a: { id: r.a, titre: r.ta, source: r.sa }, b: { id: r.b, titre: r.tb, source: r.sb }, ns: r.nsa });
 
 /** Les propositions en attente, les plus sûres d'abord ; filtrées par espaces lisibles. */
-function proposes(db, { lisible = () => true, limite = 50, statut = 'propose' } = {}) {
+function proposes(db, { lisible = () => true, limite = 50, statut = 'propose', espace = null } = {}) {
   return db.prepare(AVEC_TITRES + ` WHERE p.statut = ? ORDER BY (p.raison = 'cle') DESC, p.score DESC, p.id DESC LIMIT ?`).all(statut, Math.min(500, limite) * 3)
-    .filter(r => lisible(r.nsa) && lisible(r.nsb)).slice(0, limite).map(forme);
+    .filter(r => lisible(r.nsa) && lisible(r.nsb) && (!espace || r.nsa === espace || r.nsb === espace)).slice(0, limite).map(forme);
 }
 
 /** Celles qui touchent ces entrées : pour le briefing. */
