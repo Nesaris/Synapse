@@ -16,7 +16,7 @@ const { jetonPour } = require('../src/cerveaux.js');
 // Ce que chaque route exige, au-delà d'une identité.
 const ADMIN_JETON = ['GET /v1/sources', 'POST /v1/prompts', 'GET /v1/export', 'POST /v1/import', 'POST /v1/purge', 'POST /v1/incidents/retention'];
 const HUMAIN_ADMIN = ['POST /v1/rangement/config', 'POST /v1/rangement/telegram/test', 'PUT /v1/hierarchie/mode'];
-const HUMAIN_MEMBRE = ['POST /v1/liens/proposes/decider', 'POST /v1/outils/basculer', 'POST /v1/lecons/basculer', 'POST /v1/rangement/lancer', 'POST /v1/rangement/pause', 'POST /v1/rangement/reprendre', 'POST /v1/rangement/arreter',
+const HUMAIN_MEMBRE = ['POST /v1/notes', 'POST /v1/liens/proposes/decider', 'POST /v1/outils/basculer', 'POST /v1/lecons/basculer', 'POST /v1/rangement/lancer', 'POST /v1/rangement/pause', 'POST /v1/rangement/reprendre', 'POST /v1/rangement/arreter',
   'POST /v1/rangement/valider', 'POST /v1/rangement/appliquer', 'POST /v1/moi/analyser', 'PUT /v1/moi/trait', 'DELETE /v1/moi/trait',
   'POST /v1/hierarchie/domaines', 'PUT /v1/hierarchie/reglages', 'PUT /v1/hierarchie/rattacher', 'POST /v1/hierarchie/valider',
   'POST /v1/hierarchie/projets', 'POST /v1/hierarchie/projets/clore', 'PUT /v1/hierarchie/versements', 'POST /v1/hierarchie/jetons'];

@@ -488,6 +488,26 @@ const routes = {
     send(res, 202, h ? { ...r, hierarchie: resume(h) } : r);
   },
 
+  /* Une note écrite à la main dans l'interface (4.18) : un geste humain (membre au moins, session et
+     jeton anti-CSRF contrôlés par le socle), borné en débit, journalisé. Elle passe par le même filtre
+     et le même rangement que ce qu'envoie un service ; l'auteur reste dans ses métadonnées. */
+  'POST /v1/notes': async (req, res, ctx) => {
+    exigerHumain(ctx.src);
+    if (!rateLimit('note:' + ctx.src.name, 30, 60000))
+      return send(res, 429, { error: 'trop de requêtes' }, { 'Retry-After': '10' });
+    const b = await readBody(req);
+    const titre = String(b.title || '').trim();
+    if (titre.length < 2) return send(res, 400, { error: 'titre requis' });
+    const ns = espaceEcrit(ctx.src, b.ns === 'savoir' ? 'savoir' : 'shared');
+    if (!ns) return send(res, 403, { error: 'espace interdit' });
+    const tags = (Array.isArray(b.tags) ? b.tags : []).map(t => String(t).replace(/^#/, '').trim()).filter(Boolean).slice(0, 12);
+    const r = ingest.insert(db, { kind: 'note.manuelle', title: titre, body: String(b.body || '').trim(), tags, ns, meta: { auteur: ctx.src.name } }, 'interface');
+    if (!r.ok) return send(res, 400, { error: r.reason || 'refusé' });
+    if (!r.duplicate) journaliser(ctx.src, 'note.ecrire', 'entree:' + r.id, { ns });
+    ranger(r, ctx.src, {});
+    send(res, 201, { id: r.id, duplicate: !!r.duplicate });
+  },
+
   'POST /v1/ingest/batch': async (req, res, ctx) => {
     if (!can(ctx.src, 'write')) return send(res, 403, { error: 'portée write requise' });
     const body = await readBody(req);

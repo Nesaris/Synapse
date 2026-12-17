@@ -50,6 +50,7 @@ const SCHEMAS = {
   'GET /v1/stats': { requete: { scope: txt(20, { parmi: ['sources', 'neurons', 'activite', 'chronologie', 'traces'] }), days: ent(1, 3650), evenements: ent(1, 200), pas: txt(5, { parmi: ['jour', 'heure'] }) } },
   'GET /v1/sources': {},
   'POST /v1/ingest': { grand: true, corps: EVT },
+  'POST /v1/notes': { corps: { title: txt(300), body: txt(60000), tags: { type: 'liste', max: 12, de: txt(60) }, ns: NS } },
   'POST /v1/ingest/batch': { grand: true, corps: { events: { type: 'liste', max: 200, de: { type: 'objet', champs: EVT } } } },
   'GET /v1/search': { requete: { rejouer: txt(1, { parmi: ['0', '1'] }), q: txt(4000), ns: NS, scope: NS, limit: ent(1, 1000), vector: txt(1, { parmi: ['0', '1'] }) } },
   'GET /v1/entry': { requete: { id: ID } },
