@@ -33,7 +33,7 @@ An agent diagnosing an incident, a human looking for a decision made six months 
 - **Cascade search** (L0 → L3) that answers from the cheapest level that knows, and says so when nothing does.
 - **MCP server** so Claude, Codex or any MCP client can read and write the memory.
 - **Brain hierarchy** — separate "brains" per project or team.
-- **3D interface** to explore what the memory contains.
+- **Universe interface** to explore the memory: galaxies by kind or source, note panel with links, keyboard search and questions, a home dashboard, notes written from the page, link suggestions to review. Six languages, works on a phone.
 - **Node.js, zero dependencies, SQLite**, encrypted backups, Telegram integration.
 
 ## Screenshots

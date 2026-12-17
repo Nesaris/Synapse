@@ -124,6 +124,26 @@ test('en-têtes de sécurité et pages servies par le socle', async () => {
   assert.equal(page.status, 200);
   const corps = await page.text();
   assert.ok(!/cdnjs|googleapis|gstatic/.test(corps), 'aucune ressource tierce');
+  assert.ok(corps.includes('id="fold"') && !corps.includes('__NONCE__'), 'la page de l’univers, nonce posé');
+  assert.ok(!/src="https?:|href="https?:|url\(https?:/.test(corps), 'ni script, ni police, ni image venus d’ailleurs');
+  // L’ancienne page reste joignable (4.18).
+  const anc = await fetch(inst.url('/classique'), { headers: { cookie } });
+  assert.equal(anc.status, 200);
+  assert.equal((await fetch(inst.url('/classique'), { redirect: 'manual' })).status, 302, 'sans session : renvoi à la connexion');
+  assert.equal((await fetch(inst.url('/classique.html'), { redirect: 'manual' })).status, 404);
+  // Une note écrite depuis l’interface (4.18) : session, anti-CSRF, rôle membre, journal.
+  const sansCsrf = await fetch(inst.url('/v1/notes'), { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Note sans jeton' }) });
+  assert.equal(sansCsrf.status, 403, 'sans anti-CSRF : refusée');
+  const note = await admin.post('/v1/notes', { title: 'Changer le filtre du baie B2', body: 'Tous les six mois.\n\n- couper la ventilation\n- remplacer', tags: ['#baie', 'entretien'] });
+  assert.equal(note.status, 201);
+  const lue = (await admin.get('/v1/entry?id=' + note.json.id)).json;
+  assert.equal(lue.kind, 'note.manuelle');
+  assert.equal(lue.source, 'interface');
+  assert.deepEqual(lue.tags, ['baie', 'entretien']);
+  assert.equal((await admin.post('/v1/notes', { title: ' ' })).status, 400, 'titre requis');
+  const ailleurs = await admin.post('/v1/notes', { title: 'Note rangée ailleurs', ns: 'autre' });
+  assert.equal((await admin.get('/v1/entry?id=' + ailleurs.json.id)).json.ns, 'shared', 'un espace inconnu retombe sur l’espace partagé');
+  assert.ok((await admin.get('/api/compte/admin/journal')).json.lignes.some(l => l.action === 'note.ecrire'), 'écriture au journal');
   // La galaxie et son accueil (4.13) : des comptes lus dans la base, et le nom de la personne connectée.
   const gal = await fetch(inst.url('/galaxie'), { headers: { cookie } });
   assert.equal(gal.status, 200);

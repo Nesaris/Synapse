@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en" data-gamme="__GAMME__">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SYNAPSE</title>
+<link rel="icon" href="/v/__VERSION__/icone.svg" type="image/svg+xml">
+<link rel="icon" href="/v/__VERSION__/icone-512.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="/v/__VERSION__/icone-180.png">
+<link rel="stylesheet" href="/v/__VERSION__/socle/gammes-polices.css">
+<style>
+/* The memory universe (4.18). One page, one 2D canvas: galaxies of notes
+   around a centre, a planet view, and the note read on the side. The view
+   stays dark in every range; a range changes the accent, the panels, the
+   type and the corners. */
+:root{
+  --bg:#000;--panel:#101012;--panel2:#16161a;--glass:rgba(14,14,16,.94);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --ink:#ececf1;--soft:#c9c9d1;--mute:#8d8d98;--faint:#5b5b66;--accent:#8b7cf6;--on:#ececf1;--onink:#0b0b0d;--r:12px;--r2:8px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html[data-gamme="console"]{--panel:#0b0b0b;--panel2:#111;--glass:rgba(10,10,10,.95);--line:#1f1f1f;--line2:#2e2e2e;--ink:#ededed;--soft:#cfcfcf;--mute:#8a8a8a;--faint:#5b5b5b;--accent:#7ee2a8;--r:6px;--r2:4px;--font:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+html[data-gamme="exploitation"]{--bg:#0d0e10;--panel:#18191c;--panel2:#1e2024;--glass:rgba(24,25,28,.95);--line:#2a2c30;--line2:#3a3d43;--ink:#ededee;--soft:#c8cad0;--mute:#979aa2;--faint:#6d7179;--accent:#d8b782;--r:8px;--r2:6px;--font:"Geist",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+html[data-gamme="lavande"]{--bg:#0b0912;--panel:#1a1726;--panel2:#211d30;--glass:rgba(26,23,38,.94);--ink:#eceaf7;--soft:#cdc9e0;--mute:#8f8aa3;--faint:#6e6984;--accent:#8f8bff;--r:14px;--r2:10px;--font:"Poppins",ui-sans-serif,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:grab;touch-action:none}
+canvas#c.drag{cursor:grabbing}
+canvas#c.hot{cursor:pointer}
+svg.i{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* sidebar */
+.side{position:fixed;left:12px;top:12px;bottom:12px;width:214px;background:var(--glass);border:1px solid var(--line);border-radius:calc(var(--r) + 2px);display:flex;flex-direction:column;padding:14px 10px 10px;z-index:5;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 12px}
+.logo{width:26px;height:26px;border-radius:var(--r2);background:#000;border:1px solid var(--line2);display:grid;place-items:center}
+.brand b{display:block;font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.brand span{display:block;color:var(--mute);font-size:11.5px}
+.seg{display:flex;gap:2px;background:rgba(255,255,255,.05);border-radius:var(--r2);padding:2px;margin:0 4px 10px}
+.seg button{flex:1;text-align:center;padding:4px 6px;border-radius:calc(var(--r2) - 2px);color:var(--mute);font-size:12px}
+.seg button.on{background:rgba(255,255,255,.1);color:#fff}
+.nav button,.fold button,.foot button,.foot a{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:var(--r2);color:var(--soft);text-decoration:none;user-select:none}
+.nav button:hover,.fold button:hover,.foot button:hover,.foot a:hover{background:rgba(255,255,255,.05)}
+.nav button.on{background:var(--on);color:var(--onink);font-weight:500}
+.nav button kbd,.nav button em{margin-left:auto}
+.nav button em{font-style:normal;font-size:11px;background:var(--accent);color:#0b0b0d;border-radius:999px;padding:0 6px;font-weight:600}
+.sec{color:var(--faint);font-size:11.5px;padding:14px 9px 6px}
+.pins{padding:0 9px;color:var(--faint);font-size:12px}
+.pins button{display:flex;gap:8px;align-items:center;width:100%;color:var(--soft);padding:4px 0;white-space:nowrap;overflow:hidden}
+.pins button span{overflow:hidden;text-overflow:ellipsis}
+.pins i{width:6px;height:6px;border-radius:50%;flex:none}
+.fold{overflow:auto;flex:1;min-height:40px;scrollbar-width:none}
+.fold button{padding:5px 9px}
+.fold button i{width:7px;height:7px;border-radius:50%;flex:none}
+.fold button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold button em{margin-left:auto;font-style:normal;color:var(--faint);font-variant-numeric:tabular-nums;font-size:12px}
+.fold button.on{background:rgba(255,255,255,.07);color:#fff}
+.side .foot{border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
+.foot .me i{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:600;flex:none;margin:-2px -3px -2px -4px}
+.foot .me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+kbd{font:500 10.5px/1 var(--mono);color:#b9b9c4;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:5px;padding:3px 5px}
+.nav button.on kbd{color:var(--onink);border-color:rgba(0,0,0,.2);background:rgba(0,0,0,.08)}
+
+/* top bar */
+.crumb{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px;z-index:4;transition:opacity .3s;margin-left:113px;max-width:calc(100vw - 620px)}
+.crumb button{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb button:hover{background:rgba(255,255,255,.06)}
+.crumb .cur{color:#fff;cursor:default}.crumb .cur:hover{background:none}
+.crumb i{width:7px;height:7px;border-radius:50%;flex:none}
+.crumb small{color:var(--faint);font-size:11.5px}
+.crumb .sep{width:1px;height:16px;background:var(--line2);flex:none}
+.tools{position:fixed;top:14px;right:14px;display:flex;gap:6px;z-index:4;transition:opacity .3s}
+.tb{display:flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:999px;background:var(--glass);border:1px solid var(--line);color:#d4d4dc}
+.tb:hover{border-color:var(--line2);color:#fff}
+.tb.on{background:var(--on);color:var(--onink);border-color:var(--on)}
+.menu-btn{display:none}
+
+/* hud */
+.hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);margin-left:113px;display:flex;gap:16px;align-items:center;color:var(--mute);font-size:12px;z-index:3;white-space:nowrap;transition:opacity .3s}
+.hint span{display:flex;gap:6px;align-items:center}
+.count{position:fixed;right:18px;bottom:14px;text-align:right;color:var(--mute);font:11.5px/1.6 var(--mono);z-index:3;transition:opacity .3s}
+.count b{color:#d4d4dc;font-weight:500}
+#homePill{position:fixed;z-index:2;transform:translate(-50%,0);padding:4px 11px;border-radius:999px;background:rgba(28,28,32,.85);border:1px solid var(--line2);color:#e5e5ea;font-size:11.5px;transition:opacity .4s;white-space:nowrap}
+#homePill:hover{background:#2a2a30}
+.tip{position:fixed;z-index:6;pointer-events:none;background:var(--glass);border:1px solid var(--line2);border-radius:var(--r2);padding:6px 9px;font-size:12px;opacity:0;transition:opacity .12s;max-width:260px}
+.tip small{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:11px;margin-top:2px}
+.tip small i{width:6px;height:6px;border-radius:50%}
+.void{position:fixed;left:50%;top:62%;transform:translateX(-50%);margin-left:113px;z-index:3;text-align:center;color:var(--mute);display:none}
+.void button{display:inline-flex;margin-top:10px;height:34px;align-items:center;gap:8px;padding:0 14px;border-radius:999px;background:var(--on);color:var(--onink);font-weight:500}
+body.clean .side,body.clean .crumb,body.clean .tools,body.clean .hint,body.clean .count,body.clean #homePill,body.clean .menu-btn{opacity:0;pointer-events:none}
+body.clean .side{transform:translateX(-24px)}
+
+/* note panel */
+.panel{position:fixed;top:60px;right:14px;bottom:14px;width:372px;background:var(--glass);border:1px solid var(--line);border-radius:calc(var(--r) + 4px);z-index:5;display:flex;flex-direction:column;transform:translateX(calc(100% + 30px));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.panel.open{transform:none}
+.ph{display:flex;align-items:center;gap:6px;padding:14px 14px 0 18px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:#d4d4dc;font-size:12px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip i{width:7px;height:7px;border-radius:50%;flex:none}
+.ib{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 9px;border-radius:var(--r2);color:var(--mute)}
+.ib:hover{background:rgba(255,255,255,.06);color:#fff}
+.ib.on{color:var(--accent)}
+.pb{overflow:auto;padding:12px 18px 18px;flex:1;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.pb h2{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:4px 0 10px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:12px;margin-bottom:12px}
+.meta span{display:flex;gap:5px;align-items:center}
+.meta svg.i{width:13px;height:13px}
+.tags{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tags span{font-size:11.5px;color:#c4c4cc;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.body p{margin:0 0 12px;color:#d6d6dd;font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+.body ul{margin:0 0 14px;padding-left:18px;color:#d6d6dd}
+.body li{margin:3px 0}
+.blh{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.bl{display:block;width:calc(100% + 20px);padding:8px 10px;margin:0 -10px;border-radius:var(--r2)}
+.bl:hover{background:rgba(255,255,255,.04)}
+.bl b{display:flex;align-items:center;gap:8px;font-weight:500;color:#e8e8ee}
+.bl b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl b i{width:6px;height:6px;border-radius:50%;flex:none}
+.bl small{display:block;color:var(--faint);font-size:12px;margin:2px 0 0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{display:block;color:var(--mute);font-size:12px;padding:6px 0}
+.more:hover{color:#fff}
+.quiet{color:var(--faint);font-size:12px}
+.pf{display:flex;gap:8px;padding:12px 14px 14px;border-top:1px solid var(--line)}
+.pf .go{flex:1;height:36px;border-radius:calc(var(--r) - 2px);background:rgba(255,255,255,.07);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:8px}
+.pf .go:hover{background:rgba(255,255,255,.11)}
+.pf .sq{width:36px;height:36px;border-radius:calc(var(--r) - 2px);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute)}
+.pf .sq:hover{color:#fff}
+
+/* modals */
+.scrim{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px}
+.scrim.open{display:flex}
+.dash{width:min(700px,100%);background:var(--panel);border:1px solid var(--line);border-radius:calc(var(--r) + 4px);padding:16px;max-height:88vh;overflow:auto;animation:pop .28s cubic-bezier(.2,.8,.2,1)}
+.dash.narrow{width:min(520px,100%)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dh b{font-size:14px;font-weight:600}
+.dh .date{font-size:11.5px;color:var(--mute);background:rgba(255,255,255,.06);border-radius:6px;padding:2px 7px}
+.dh .x{margin-left:auto;width:28px;height:28px;border-radius:var(--r2);display:grid;place-items:center;background:rgba(255,255,255,.06)}
+.dh .x:hover{background:rgba(255,255,255,.12)}
+.lead{color:var(--mute);font-size:12px;margin:-6px 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:calc(var(--r) - 2px);padding:11px 12px 10px;position:relative;display:block;width:100%}
+button.kpi:hover{border-color:var(--line2);border-left-color:var(--accent)}
+.kpi b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:12px;color:#d4d4dc}
+.kpi small{display:block;font-size:11px;color:var(--mute)}
+.kpi em{position:absolute;top:10px;right:10px;font-style:normal;font-size:10.5px;color:var(--mute);background:rgba(255,255,255,.06);border-radius:5px;padding:2px 6px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:24px;margin-top:9px}
+.spark i{flex:1;background:var(--accent);opacity:.35;border-radius:2px 2px 0 0;min-height:2px}
+.spark i:last-child{opacity:1}
+.row{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:10px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--r) - 2px);padding:12px;min-width:0}
+.card h4{margin:0;font-size:12.5px;font-weight:600}
+.card p{margin:1px 0 10px;font-size:11px;color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bars button{display:block;width:calc(100% + 8px);border-radius:6px;padding:2px 4px;margin:0 -4px}
+.bars button:hover{background:rgba(255,255,255,.04)}
+.bars div{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#d4d4dc}
+.bars div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars div em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.bars s{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:4px;text-decoration:none;overflow:hidden}
+.bars s u{display:block;height:100%;background:var(--accent)}
+.chart svg{width:100%;height:150px;display:block}
+.chart rect{fill:var(--accent)}
+.dfoot{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:11.5px;margin-top:12px;padding:0 2px}
+.dfoot b{color:#d4d4dc;font-weight:500}
+.since{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--r) - 2px);padding:9px 12px;margin-bottom:10px;color:#d4d4dc;font-size:12.5px}
+.day{color:var(--faint);font-size:11.5px;margin:12px 0 4px}
+.day:first-of-type{margin-top:0}
+.li{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:var(--r2)}
+.li:hover{background:rgba(255,255,255,.05)}
+.li i{width:7px;height:7px;border-radius:50%;flex:none}
+.li span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li small{color:var(--faint);font-size:11.5px;white-space:nowrap}
+.pair{background:var(--panel2);border:1px solid var(--line);border-radius:calc(var(--r) - 2px);padding:10px 12px;margin-bottom:8px}
+.pair .li{padding:4px 0}
+.pair .li:hover{background:none;color:#fff}
+.pair p{margin:4px 0 8px;color:var(--mute);font-size:11.5px}
+.acts{display:flex;gap:8px;justify-content:flex-end}
+.btn{height:32px;padding:0 13px;border-radius:var(--r2);border:1px solid var(--line);background:rgba(255,255,255,.06);display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:rgba(255,255,255,.11)}
+.btn.pri{background:var(--on);color:var(--onink);border-color:var(--on);font-weight:500}
+.btn[disabled]{opacity:.5;cursor:default}
+.form label{display:block;color:var(--mute);font-size:12px;margin:0 0 5px}
+.form input,.form textarea{display:block;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r2);padding:9px 11px;outline:0;margin-bottom:12px}
+.form input:focus,.form textarea:focus{border-color:var(--accent)}
+.form textarea{min-height:150px;resize:vertical;line-height:1.5}
+.search{width:min(560px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:calc(var(--r) + 2px);overflow:hidden;animation:pop .22s cubic-bezier(.2,.8,.2,1)}
+.search .in{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}
+.search input{flex:1;height:48px;background:none;border:0;outline:0;color:#fff;font:15px var(--font);min-width:0}
+.res{max-height:min(420px,60vh);overflow:auto;padding:6px}
+.res .li.on{background:rgba(255,255,255,.07)}
+.res .li.ask{color:#fff}
+.res .li.ask svg{color:var(--accent)}
+.res .li div{flex:1;min-width:0}
+.res .li div span{display:block}
+.res .li div small{display:block;overflow:hidden;text-overflow:ellipsis}
+.res .empty{padding:18px;color:var(--mute);text-align:center}
+.res .lbl2{color:var(--faint);font-size:11.5px;padding:8px 10px 4px}
+.answer{padding:10px 10px 4px;color:#e4e4ea;font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.answer.wait{color:var(--mute)}
+
+/* customize */
+.pop{position:fixed;top:54px;right:14px;width:236px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:6px;z-index:7;display:none}
+.pop.open{display:block;animation:pop .2s}
+.pop label{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:var(--r2);cursor:pointer;color:#d4d4dc}
+.pop label:hover{background:rgba(255,255,255,.04)}
+.pop input{position:absolute;opacity:0;pointer-events:none}
+.pop select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 6px;max-width:120px}
+.sw{width:28px;height:16px;border-radius:999px;background:#2a2a30;position:relative;transition:background .2s;flex:none}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#8d8d98;transition:transform .2s,background .2s}
+.pop input:checked+.sw{background:var(--on)}
+.pop input:checked+.sw:after{transform:translateX(12px);background:var(--onink)}
+.pop input:focus-visible+.sw{outline:2px solid var(--accent);outline-offset:2px}
+.pop hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.toast{position:fixed;left:50%;bottom:58px;transform:translate(-50%,10px);background:var(--on);color:var(--onink);border-radius:calc(var(--r) - 2px);padding:8px 14px;font-size:12.5px;z-index:9;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;margin-left:113px;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1180px){.tools .lbl{display:none}.crumb{max-width:calc(100vw - 470px)}}
+@media (max-width:860px){
+  .side{transform:translateX(-110%);opacity:0;width:240px;z-index:9}
+  body.menu .side{transform:none;opacity:1}
+  .menu-btn{display:flex;position:fixed;top:14px;left:14px;z-index:4}
+  .crumb,.hint,.toast,.void{margin-left:0}
+  .crumb{top:56px;max-width:calc(100vw - 28px)}
+  .hint{display:none}
+  .count{font-size:10.5px;right:12px;bottom:10px}
+  .panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:62vh;transform:translateY(calc(100% + 20px))}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:1fr}
+  .scrim{padding:3vh 8px}
+  .dash{max-height:94vh}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.noted .hint,body.noted .count{opacity:0;pointer-events:none}
+@media(max-width:860px){.tools .modk{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Memory universe"></canvas>
+
+<aside class="side" id="side">
+  <div class="brand">
+    <div class="logo"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="10" ry="3.6" transform="rotate(-18 12 12)"/></svg></div>
+    <div><b>Synapse</b><span data-t="sub"></span></div>
+  </div>
+  <div class="seg" id="spaces"><button data-ns="shared" data-t="space.shared"></button><button data-ns="savoir" data-t="space.savoir"></button></div>
+  <nav class="nav" id="nav">
+    <button data-nav="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span data-t="nav.home"></span></button>
+    <button data-nav="notes"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span data-t="nav.notes"></span></button>
+    <button data-nav="universe" class="on"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg><span data-t="nav.universe"></span></button>
+    <button data-nav="journal"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18"/></svg><span data-t="nav.journal"></span></button>
+    <button data-nav="today"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span data-t="nav.today"></span></button>
+    <button data-nav="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span data-t="nav.search"></span><kbd class="modk">⌘K</kbd></button>
+    <button data-nav="review"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span data-t="nav.review"></span><em id="revN" hidden></em></button>
+  </nav>
+  <div class="sec" data-t="pinned"></div>
+  <div class="pins" id="pins"></div>
+  <div class="sec" data-t="galaxies"></div>
+  <div class="fold" id="fold"></div>
+  <div class="foot">
+    <button id="newNote"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="new"></span></button>
+    <a href="/parametres"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span data-t="settings"></span></a>
+    <a href="/classique"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/></svg><span data-t="classic"></span></a>
+    <a class="me" href="/compte"><i id="meI">·</i><span id="meN"></span></a>
+  </div>
+</aside>
+
+<button class="tb menu-btn" id="menuBtn" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+
+<div class="crumb" id="crumb"></div>
+
+<div class="tools">
+  <button class="tb" id="searchBtn" data-tt="nav.search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><kbd class="modk">⌘K</kbd></button>
+  <button class="tb" id="morphBtn" data-tt="tb.planet"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><ellipse cx="12" cy="12" rx="11" ry="3"/></svg><span class="lbl" id="morphL"></span></button>
+  <button class="tb" id="resetBtn" data-tt="tb.reset"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg><span class="lbl" data-t="tb.reset"></span></button>
+  <button class="tb" id="custBtn" data-tt="tb.custom"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="lbl" data-t="tb.custom"></span></button>
+</div>
+
+<div class="pop" id="pop">
+  <label><span data-t="c.color"></span><input type="checkbox" data-k="color"><span class="sw"></span></label>
+  <label><span data-t="c.links"></span><input type="checkbox" data-k="links"><span class="sw"></span></label>
+  <label><span data-t="c.labels"></span><input type="checkbox" data-k="labels"><span class="sw"></span></label>
+  <hr>
+  <label><span data-t="c.comets"></span><input type="checkbox" data-k="comets"><span class="sw"></span></label>
+  <label><span data-t="c.dust"></span><input type="checkbox" data-k="dust"><span class="sw"></span></label>
+  <label><span data-t="c.nebula"></span><input type="checkbox" data-k="nebula"><span class="sw"></span></label>
+  <label><span data-t="c.rotate"></span><input type="checkbox" data-k="rotate"><span class="sw"></span></label>
+  <hr>
+  <label><span data-t="c.group"></span><select id="groupSel"><option value="type" data-t="c.type"></option><option value="source" data-t="c.source"></option></select></label>
+  <label><span data-t="c.lang"></span><select id="langSel"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="it">Italiano</option></select></label>
+</div>
+
+<button id="homePill" data-t="nav.home"></button>
+<div class="tip" id="tip"></div>
+<div class="void" id="void"><div data-t="empty"></div><button id="voidNew"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="new"></span></button></div>
+
+<div class="hint" id="hint">
+  <span data-t="h.click"></span>
+  <span><kbd>Space</kbd> <span data-t="h.morph"></span></span>
+  <span><kbd>G</kbd> <span data-t="h.grow"></span></span>
+  <span><kbd>H</kbd> <span data-t="h.clean"></span></span>
+  <span><kbd class="modk">⌘K</kbd> <span data-t="h.search"></span></span>
+</div>
+<div class="count" id="count"></div>
+
+<section class="panel" id="panel" aria-label="Note"></section>
+
+<div class="scrim" id="dashScrim"><div class="dash" id="dash" role="dialog" aria-modal="true"></div></div>
+<div class="scrim" id="searchScrim">
+  <div class="search" role="dialog" aria-modal="true">
+    <div class="in"><svg class="i" viewBox="0 0 24 24" style="color:var(--mute)"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="q" data-tp="s.ph" autocomplete="off" maxlength="400"><kbd>Esc</kbd></div>
+    <div class="res" id="res"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script nonce="__NONCE__">
+(async()=>{
+'use strict';
+/* ---------- languages ---------- */
+const L={
+en:{sub:'Memory universe','space.shared':'Memory','space.savoir':'Knowledge','nav.home':'Home','nav.notes':'Notes','nav.universe':'Universe','nav.journal':'Journal','nav.today':'Today','nav.search':'Search','nav.review':'To review',pinned:'Pinned','pin.empty':'Pin a note to keep it here',galaxies:'Galaxies',new:'New note',settings:'Settings',classic:'Classic view','tb.planet':'Planet','tb.galaxy':'Galaxy','tb.reset':'Reset view','tb.custom':'Customize','c.color':'Galaxy colours','c.links':'Links','c.labels':'Labels','c.comets':'Comets','c.dust':'Star dust','c.nebula':'Nebula','c.rotate':'Auto-rotate','c.group':'Group by','c.type':'Type','c.source':'Source','c.lang':'Language','h.click':'Click a star','h.morph':'morph','h.grow':'watch it grow','h.clean':'clean view','h.search':'search',all:'All galaxies',notes:'{0} notes',nlinks:'{0} links',words:'{0} words',count:'<b>{0}</b> notes · <b>{1}</b> links',shown:'showing {0} of {1}','p.links':'Links','p.none':'Nothing is linked to this note yet.',more:'Show {0} more',less:'Show less','p.full':'Show full text','p.ask':'Ask about this note','p.copy':'Copy link',copied:'Link copied','p.pin':'Pin',close:'Close','p.out':'links to','p.in':'linked from','p.dup':'seen {0} times',loading:'Loading…',gone:'This note no longer exists.','d.in':'in {0} galaxies','d.between':'between notes','d.pernote':'{0} / note','d.week':'New this week','d.week2':'notes added in 7 days','d.review2':'link suggestions waiting','d.chart':'Notes added','d.chart2':'Per day, last 30 days','d.byg':'Notes by galaxy','d.byg2':'Select to fly there','d.top':'Most connected notes','d.top2':'Select to open','d.since':'Since your last visit: {0} new notes, {1} new links','d.sources':'sources','d.lessons':'lessons','d.tools':'tools','d.vectors':'waiting to be indexed','s.ph':'Search or ask the memory…','s.ask':'Ask the memory','s.none':'No note matches.','s.recent':'Recent','s.searching':'Searching…','s.thinking':'Reading the memory…','s.sources':'Sources','s.noanswer':'No written answer: no AI is connected, or nothing was sure enough. The closest notes are below.','s.back':'Back to results','s.err':'The memory did not answer.','n.title':'Title','n.body':'What should the memory keep?','n.tags':'Tags, separated by spaces','n.save':'Save','n.cancel':'Cancel','n.saved':'Note saved','n.dup':'This note already exists','n.denied':'Your account can only read.','n.need':'A title is required.','r.title':'Link suggestions','r.sub':'Two notes that seem to be about the same thing. Confirm to link them.','r.link':'Link','r.skip':'Dismiss','r.empty':'Nothing to review.','r.done':'Linked','r.skipped':'Dismissed','j.empty':'Nothing written today yet.','t.planet':'Planet: every note on one sphere, galaxies become continents','t.galaxy':'Galaxy: notes orbit the centre by theme','t.grow':'Replaying the memory, oldest note first','t.new':'{0} new in the memory',empty:'The memory is empty. Write a first note.',err:'Something went wrong. Try again.','w.title':'What’s new','w.ok':'Got it',
+ 'g.note':'Notes','g.incident':'Incidents','g.projet':'Projects','g.procedure':'How-to','g.machine':'Machines','g.service':'Services','g.reseau':'Network','g.echange':'Conversations','g.skill':'Skills','g.stock':'Inventory','g.roadmap':'Plans','g.ambition':'Goals','g.other':'Other'},
+fr:{sub:'Univers de la mémoire','space.shared':'Mémoire','space.savoir':'Savoir','nav.home':'Accueil','nav.notes':'Notes','nav.universe':'Univers','nav.journal':'Journal','nav.today':'Aujourd’hui','nav.search':'Recherche','nav.review':'À valider',pinned:'Épinglées','pin.empty':'Épinglez une note pour la garder ici',galaxies:'Galaxies',new:'Nouvelle note',settings:'Paramètres',classic:'Vue classique','tb.planet':'Planète','tb.galaxy':'Galaxie','tb.reset':'Recentrer','tb.custom':'Personnaliser','c.color':'Couleurs des galaxies','c.links':'Liens','c.labels':'Étiquettes','c.comets':'Comètes','c.dust':'Poussière d’étoiles','c.nebula':'Nébuleuse','c.rotate':'Rotation automatique','c.group':'Regrouper par','c.type':'Type','c.source':'Source','c.lang':'Langue','h.click':'Cliquez une étoile','h.morph':'transformer','h.grow':'regarder grandir','h.clean':'vue épurée','h.search':'recherche',all:'Toutes les galaxies',notes:'{0} notes',nlinks:'{0} liens',words:'{0} mots',count:'<b>{0}</b> notes · <b>{1}</b> liens',shown:'{0} affichées sur {1}','p.links':'Liens','p.none':'Rien n’est encore relié à cette note.',more:'Afficher {0} de plus',less:'Afficher moins','p.full':'Afficher tout le texte','p.ask':'Poser une question sur cette note','p.copy':'Copier le lien',copied:'Lien copié','p.pin':'Épingler',close:'Fermer','p.out':'renvoie vers','p.in':'citée par','p.dup':'vue {0} fois',loading:'Chargement…',gone:'Cette note n’existe plus.','d.in':'dans {0} galaxies','d.between':'entre les notes','d.pernote':'{0} / note','d.week':'Nouvelles cette semaine','d.week2':'notes ajoutées en 7 jours','d.review2':'propositions de liens en attente','d.chart':'Notes ajoutées','d.chart2':'Par jour, 30 derniers jours','d.byg':'Notes par galaxie','d.byg2':'Choisissez pour y aller','d.top':'Notes les plus reliées','d.top2':'Choisissez pour ouvrir','d.since':'Depuis votre dernière visite : {0} nouvelles notes, {1} nouveaux liens','d.sources':'sources','d.lessons':'leçons','d.tools':'outils','d.vectors':'en attente d’indexation','s.ph':'Chercher ou questionner la mémoire…','s.ask':'Questionner la mémoire','s.none':'Aucune note ne correspond.','s.recent':'Récentes','s.searching':'Recherche…','s.thinking':'Lecture de la mémoire…','s.sources':'Sources','s.noanswer':'Pas de réponse rédigée : aucune IA n’est reliée, ou rien n’était assez sûr. Les notes les plus proches sont ci-dessous.','s.back':'Retour aux résultats','s.err':'La mémoire n’a pas répondu.','n.title':'Titre','n.body':'Que doit retenir la mémoire ?','n.tags':'Étiquettes, séparées par des espaces','n.save':'Enregistrer','n.cancel':'Annuler','n.saved':'Note enregistrée','n.dup':'Cette note existe déjà','n.denied':'Votre compte est en lecture seule.','n.need':'Un titre est nécessaire.','r.title':'Propositions de liens','r.sub':'Deux notes qui semblent parler de la même chose. Confirmez pour les relier.','r.link':'Relier','r.skip':'Écarter','r.empty':'Rien à valider.','r.done':'Reliées','r.skipped':'Écartée','j.empty':'Rien d’écrit aujourd’hui pour l’instant.','t.planet':'Planète : toutes les notes sur une sphère, les galaxies deviennent des continents','t.galaxy':'Galaxie : les notes tournent autour du centre, par thème','t.grow':'La mémoire se rejoue, de la plus ancienne note à la plus récente','t.new':'{0} nouveautés dans la mémoire',empty:'La mémoire est vide. Écrivez une première note.',err:'Une erreur est survenue. Réessayez.','w.title':'Quoi de neuf','w.ok':'Compris',
+ 'g.note':'Notes','g.incident':'Incidents','g.projet':'Projets','g.procedure':'Procédures','g.machine':'Machines','g.service':'Services','g.reseau':'Réseau','g.echange':'Conversations','g.skill':'Compétences','g.stock':'Inventaire','g.roadmap':'Plans','g.ambition':'Objectifs','g.other':'Autres'},
+es:{sub:'Universo de la memoria','space.shared':'Memoria','space.savoir':'Saber','nav.home':'Inicio','nav.notes':'Notas','nav.universe':'Universo','nav.journal':'Diario','nav.today':'Hoy','nav.search':'Buscar','nav.review':'Por revisar',pinned:'Fijadas','pin.empty':'Fija una nota para tenerla aquí',galaxies:'Galaxias',new:'Nueva nota',settings:'Ajustes',classic:'Vista clásica','tb.planet':'Planeta','tb.galaxy':'Galaxia','tb.reset':'Recentrar','tb.custom':'Personalizar','c.color':'Colores de las galaxias','c.links':'Enlaces','c.labels':'Etiquetas','c.comets':'Cometas','c.dust':'Polvo de estrellas','c.nebula':'Nebulosa','c.rotate':'Rotación automática','c.group':'Agrupar por','c.type':'Tipo','c.source':'Fuente','c.lang':'Idioma','h.click':'Haz clic en una estrella','h.morph':'transformar','h.grow':'verla crecer','h.clean':'vista limpia','h.search':'buscar',all:'Todas las galaxias',notes:'{0} notas',nlinks:'{0} enlaces',words:'{0} palabras',count:'<b>{0}</b> notas · <b>{1}</b> enlaces',shown:'{0} mostradas de {1}','p.links':'Enlaces','p.none':'Nada está enlazado con esta nota todavía.',more:'Mostrar {0} más',less:'Mostrar menos','p.full':'Mostrar todo el texto','p.ask':'Preguntar sobre esta nota','p.copy':'Copiar enlace',copied:'Enlace copiado','p.pin':'Fijar',close:'Cerrar','p.out':'enlaza a','p.in':'enlazada desde','p.dup':'vista {0} veces',loading:'Cargando…',gone:'Esta nota ya no existe.','d.in':'en {0} galaxias','d.between':'entre notas','d.pernote':'{0} / nota','d.week':'Nuevas esta semana','d.week2':'notas añadidas en 7 días','d.review2':'sugerencias de enlace pendientes','d.chart':'Notas añadidas','d.chart2':'Por día, últimos 30 días','d.byg':'Notas por galaxia','d.byg2':'Elige para ir allí','d.top':'Notas más conectadas','d.top2':'Elige para abrir','d.since':'Desde tu última visita: {0} notas nuevas, {1} enlaces nuevos','d.sources':'fuentes','d.lessons':'lecciones','d.tools':'herramientas','d.vectors':'pendientes de indexar','s.ph':'Busca o pregunta a la memoria…','s.ask':'Preguntar a la memoria','s.none':'Ninguna nota coincide.','s.recent':'Recientes','s.searching':'Buscando…','s.thinking':'Leyendo la memoria…','s.sources':'Fuentes','s.noanswer':'Sin respuesta escrita: no hay IA conectada, o nada era lo bastante seguro. Las notas más cercanas están abajo.','s.back':'Volver a los resultados','s.err':'La memoria no respondió.','n.title':'Título','n.body':'¿Qué debe recordar la memoria?','n.tags':'Etiquetas, separadas por espacios','n.save':'Guardar','n.cancel':'Cancelar','n.saved':'Nota guardada','n.dup':'Esta nota ya existe','n.denied':'Tu cuenta es de solo lectura.','n.need':'Hace falta un título.','r.title':'Sugerencias de enlace','r.sub':'Dos notas que parecen tratar de lo mismo. Confirma para enlazarlas.','r.link':'Enlazar','r.skip':'Descartar','r.empty':'Nada por revisar.','r.done':'Enlazadas','r.skipped':'Descartada','j.empty':'Nada escrito hoy todavía.','t.planet':'Planeta: todas las notas en una esfera, las galaxias se vuelven continentes','t.galaxy':'Galaxia: las notas orbitan el centro por tema','t.grow':'Repitiendo la memoria, de la nota más antigua a la más reciente','t.new':'{0} novedades en la memoria',empty:'La memoria está vacía. Escribe una primera nota.',err:'Algo ha fallado. Inténtalo de nuevo.','w.title':'Novedades','w.ok':'Entendido',
+ 'g.note':'Notas','g.incident':'Incidentes','g.projet':'Proyectos','g.procedure':'Procedimientos','g.machine':'Máquinas','g.service':'Servicios','g.reseau':'Red','g.echange':'Conversaciones','g.skill':'Habilidades','g.stock':'Inventario','g.roadmap':'Planes','g.ambition':'Objetivos','g.other':'Otros'},
+de:{sub:'Universum des Gedächtnisses','space.shared':'Gedächtnis','space.savoir':'Wissen','nav.home':'Start','nav.notes':'Notizen','nav.universe':'Universum','nav.journal':'Journal','nav.today':'Heute','nav.search':'Suche','nav.review':'Zu prüfen',pinned:'Angeheftet','pin.empty':'Notiz anheften, um sie hier zu behalten',galaxies:'Galaxien',new:'Neue Notiz',settings:'Einstellungen',classic:'Klassische Ansicht','tb.planet':'Planet','tb.galaxy':'Galaxie','tb.reset':'Ansicht zurücksetzen','tb.custom':'Anpassen','c.color':'Galaxienfarben','c.links':'Verbindungen','c.labels':'Beschriftungen','c.comets':'Kometen','c.dust':'Sternenstaub','c.nebula':'Nebel','c.rotate':'Automatisch drehen','c.group':'Gruppieren nach','c.type':'Typ','c.source':'Quelle','c.lang':'Sprache','h.click':'Stern anklicken','h.morph':'verwandeln','h.grow':'wachsen sehen','h.clean':'freie Sicht','h.search':'suchen',all:'Alle Galaxien',notes:'{0} Notizen',nlinks:'{0} Verbindungen',words:'{0} Wörter',count:'<b>{0}</b> Notizen · <b>{1}</b> Verbindungen',shown:'{0} von {1} angezeigt','p.links':'Verbindungen','p.none':'Mit dieser Notiz ist noch nichts verbunden.',more:'{0} weitere anzeigen',less:'Weniger anzeigen','p.full':'Ganzen Text anzeigen','p.ask':'Frage zu dieser Notiz stellen','p.copy':'Link kopieren',copied:'Link kopiert','p.pin':'Anheften',close:'Schließen','p.out':'verweist auf','p.in':'verwiesen von','p.dup':'{0}-mal gesehen',loading:'Lädt…',gone:'Diese Notiz gibt es nicht mehr.','d.in':'in {0} Galaxien','d.between':'zwischen Notizen','d.pernote':'{0} / Notiz','d.week':'Neu diese Woche','d.week2':'Notizen in 7 Tagen hinzugefügt','d.review2':'Verbindungsvorschläge offen','d.chart':'Hinzugefügte Notizen','d.chart2':'Pro Tag, letzte 30 Tage','d.byg':'Notizen pro Galaxie','d.byg2':'Auswählen, um hinzufliegen','d.top':'Am stärksten verbundene Notizen','d.top2':'Auswählen zum Öffnen','d.since':'Seit Ihrem letzten Besuch: {0} neue Notizen, {1} neue Verbindungen','d.sources':'Quellen','d.lessons':'Lektionen','d.tools':'Werkzeuge','d.vectors':'warten auf Indexierung','s.ph':'Gedächtnis durchsuchen oder fragen…','s.ask':'Das Gedächtnis fragen','s.none':'Keine Notiz passt.','s.recent':'Zuletzt','s.searching':'Suche…','s.thinking':'Gedächtnis wird gelesen…','s.sources':'Quellen','s.noanswer':'Keine ausformulierte Antwort: keine KI verbunden, oder nichts war sicher genug. Die nächstliegenden Notizen stehen unten.','s.back':'Zurück zu den Ergebnissen','s.err':'Das Gedächtnis hat nicht geantwortet.','n.title':'Titel','n.body':'Was soll das Gedächtnis behalten?','n.tags':'Schlagwörter, durch Leerzeichen getrennt','n.save':'Speichern','n.cancel':'Abbrechen','n.saved':'Notiz gespeichert','n.dup':'Diese Notiz gibt es bereits','n.denied':'Ihr Konto darf nur lesen.','n.need':'Ein Titel ist erforderlich.','r.title':'Verbindungsvorschläge','r.sub':'Zwei Notizen, die vom selben Thema zu handeln scheinen. Bestätigen, um sie zu verbinden.','r.link':'Verbinden','r.skip':'Verwerfen','r.empty':'Nichts zu prüfen.','r.done':'Verbunden','r.skipped':'Verworfen','j.empty':'Heute wurde noch nichts geschrieben.','t.planet':'Planet: alle Notizen auf einer Kugel, Galaxien werden zu Kontinenten','t.galaxy':'Galaxie: Notizen kreisen nach Thema um das Zentrum','t.grow':'Das Gedächtnis wird abgespielt, älteste Notiz zuerst','t.new':'{0} neu im Gedächtnis',empty:'Das Gedächtnis ist leer. Schreiben Sie eine erste Notiz.',err:'Etwas ist schiefgelaufen. Bitte erneut versuchen.','w.title':'Was ist neu','w.ok':'Verstanden',
+ 'g.note':'Notizen','g.incident':'Vorfälle','g.projet':'Projekte','g.procedure':'Anleitungen','g.machine':'Maschinen','g.service':'Dienste','g.reseau':'Netzwerk','g.echange':'Gespräche','g.skill':'Fähigkeiten','g.stock':'Inventar','g.roadmap':'Pläne','g.ambition':'Ziele','g.other':'Sonstiges'},
+pt:{sub:'Universo da memória','space.shared':'Memória','space.savoir':'Saber','nav.home':'Início','nav.notes':'Notas','nav.universe':'Universo','nav.journal':'Diário','nav.today':'Hoje','nav.search':'Pesquisar','nav.review':'A rever',pinned:'Fixadas','pin.empty':'Fixe uma nota para a manter aqui',galaxies:'Galáxias',new:'Nova nota',settings:'Definições',classic:'Vista clássica','tb.planet':'Planeta','tb.galaxy':'Galáxia','tb.reset':'Recentrar','tb.custom':'Personalizar','c.color':'Cores das galáxias','c.links':'Ligações','c.labels':'Etiquetas','c.comets':'Cometas','c.dust':'Poeira de estrelas','c.nebula':'Nebulosa','c.rotate':'Rotação automática','c.group':'Agrupar por','c.type':'Tipo','c.source':'Fonte','c.lang':'Idioma','h.click':'Clique numa estrela','h.morph':'transformar','h.grow':'ver crescer','h.clean':'vista limpa','h.search':'pesquisar',all:'Todas as galáxias',notes:'{0} notas',nlinks:'{0} ligações',words:'{0} palavras',count:'<b>{0}</b> notas · <b>{1}</b> ligações',shown:'{0} mostradas de {1}','p.links':'Ligações','p.none':'Ainda nada está ligado a esta nota.',more:'Mostrar mais {0}',less:'Mostrar menos','p.full':'Mostrar o texto completo','p.ask':'Perguntar sobre esta nota','p.copy':'Copiar ligação',copied:'Ligação copiada','p.pin':'Fixar',close:'Fechar','p.out':'liga a','p.in':'ligada a partir de','p.dup':'vista {0} vezes',loading:'A carregar…',gone:'Esta nota já não existe.','d.in':'em {0} galáxias','d.between':'entre notas','d.pernote':'{0} / nota','d.week':'Novas esta semana','d.week2':'notas adicionadas em 7 dias','d.review2':'sugestões de ligação pendentes','d.chart':'Notas adicionadas','d.chart2':'Por dia, últimos 30 dias','d.byg':'Notas por galáxia','d.byg2':'Escolha para ir até lá','d.top':'Notas mais ligadas','d.top2':'Escolha para abrir','d.since':'Desde a sua última visita: {0} notas novas, {1} ligações novas','d.sources':'fontes','d.lessons':'lições','d.tools':'ferramentas','d.vectors':'a aguardar indexação','s.ph':'Pesquise ou pergunte à memória…','s.ask':'Perguntar à memória','s.none':'Nenhuma nota corresponde.','s.recent':'Recentes','s.searching':'A pesquisar…','s.thinking':'A ler a memória…','s.sources':'Fontes','s.noanswer':'Sem resposta escrita: nenhuma IA está ligada, ou nada era suficientemente seguro. As notas mais próximas estão abaixo.','s.back':'Voltar aos resultados','s.err':'A memória não respondeu.','n.title':'Título','n.body':'O que deve a memória guardar?','n.tags':'Etiquetas, separadas por espaços','n.save':'Guardar','n.cancel':'Cancelar','n.saved':'Nota guardada','n.dup':'Esta nota já existe','n.denied':'A sua conta é só de leitura.','n.need':'É necessário um título.','r.title':'Sugestões de ligação','r.sub':'Duas notas que parecem falar do mesmo. Confirme para as ligar.','r.link':'Ligar','r.skip':'Descartar','r.empty':'Nada a rever.','r.done':'Ligadas','r.skipped':'Descartada','j.empty':'Ainda nada escrito hoje.','t.planet':'Planeta: todas as notas numa esfera, as galáxias tornam-se continentes','t.galaxy':'Galáxia: as notas orbitam o centro por tema','t.grow':'A repetir a memória, da nota mais antiga à mais recente','t.new':'{0} novidades na memória',empty:'A memória está vazia. Escreva uma primeira nota.',err:'Algo correu mal. Tente novamente.','w.title':'Novidades','w.ok':'Percebido',
+ 'g.note':'Notas','g.incident':'Incidentes','g.projet':'Projetos','g.procedure':'Procedimentos','g.machine':'Máquinas','g.service':'Serviços','g.reseau':'Rede','g.echange':'Conversas','g.skill':'Competências','g.stock':'Inventário','g.roadmap':'Planos','g.ambition':'Objetivos','g.other':'Outros'},
+it:{sub:'Universo della memoria','space.shared':'Memoria','space.savoir':'Sapere','nav.home':'Home','nav.notes':'Note','nav.universe':'Universo','nav.journal':'Diario','nav.today':'Oggi','nav.search':'Cerca','nav.review':'Da rivedere',pinned:'Fissate','pin.empty':'Fissa una nota per tenerla qui',galaxies:'Galassie',new:'Nuova nota',settings:'Impostazioni',classic:'Vista classica','tb.planet':'Pianeta','tb.galaxy':'Galassia','tb.reset':'Ricentra','tb.custom':'Personalizza','c.color':'Colori delle galassie','c.links':'Collegamenti','c.labels':'Etichette','c.comets':'Comete','c.dust':'Polvere di stelle','c.nebula':'Nebulosa','c.rotate':'Rotazione automatica','c.group':'Raggruppa per','c.type':'Tipo','c.source':'Fonte','c.lang':'Lingua','h.click':'Clicca una stella','h.morph':'trasforma','h.grow':'guardala crescere','h.clean':'vista pulita','h.search':'cerca',all:'Tutte le galassie',notes:'{0} note',nlinks:'{0} collegamenti',words:'{0} parole',count:'<b>{0}</b> note · <b>{1}</b> collegamenti',shown:'{0} mostrate su {1}','p.links':'Collegamenti','p.none':'Niente è ancora collegato a questa nota.',more:'Mostra altre {0}',less:'Mostra meno','p.full':'Mostra tutto il testo','p.ask':'Fai una domanda su questa nota','p.copy':'Copia link',copied:'Link copiato','p.pin':'Fissa',close:'Chiudi','p.out':'rimanda a','p.in':'citata da','p.dup':'vista {0} volte',loading:'Caricamento…',gone:'Questa nota non esiste più.','d.in':'in {0} galassie','d.between':'tra le note','d.pernote':'{0} / nota','d.week':'Nuove questa settimana','d.week2':'note aggiunte in 7 giorni','d.review2':'suggerimenti di collegamento in attesa','d.chart':'Note aggiunte','d.chart2':'Per giorno, ultimi 30 giorni','d.byg':'Note per galassia','d.byg2':'Scegli per andarci','d.top':'Note più collegate','d.top2':'Scegli per aprire','d.since':'Dalla tua ultima visita: {0} nuove note, {1} nuovi collegamenti','d.sources':'fonti','d.lessons':'lezioni','d.tools':'strumenti','d.vectors':'in attesa di indicizzazione','s.ph':'Cerca o interroga la memoria…','s.ask':'Interroga la memoria','s.none':'Nessuna nota corrisponde.','s.recent':'Recenti','s.searching':'Ricerca…','s.thinking':'Lettura della memoria…','s.sources':'Fonti','s.noanswer':'Nessuna risposta scritta: nessuna IA è collegata, o niente era abbastanza sicuro. Le note più vicine sono qui sotto.','s.back':'Torna ai risultati','s.err':'La memoria non ha risposto.','n.title':'Titolo','n.body':'Cosa deve ricordare la memoria?','n.tags':'Etichette, separate da spazi','n.save':'Salva','n.cancel':'Annulla','n.saved':'Nota salvata','n.dup':'Questa nota esiste già','n.denied':'Il tuo account è in sola lettura.','n.need':'Serve un titolo.','r.title':'Suggerimenti di collegamento','r.sub':'Due note che sembrano parlare della stessa cosa. Conferma per collegarle.','r.link':'Collega','r.skip':'Scarta','r.empty':'Niente da rivedere.','r.done':'Collegate','r.skipped':'Scartata','j.empty':'Oggi non è stato ancora scritto nulla.','t.planet':'Pianeta: tutte le note su una sfera, le galassie diventano continenti','t.galaxy':'Galassia: le note orbitano attorno al centro per tema','t.grow':'La memoria si ripete, dalla nota più vecchia alla più recente','t.new':'{0} novità nella memoria',empty:'La memoria è vuota. Scrivi una prima nota.',err:'Qualcosa è andato storto. Riprova.','w.title':'Novità','w.ok':'Capito',
+ 'g.note':'Note','g.incident':'Incidenti','g.projet':'Progetti','g.procedure':'Procedure','g.machine':'Macchine','g.service':'Servizi','g.reseau':'Rete','g.echange':'Conversazioni','g.skill':'Competenze','g.stock':'Inventario','g.roadmap':'Piani','g.ambition':'Obiettivi','g.other':'Altro'}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('synapse.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('synapse.'+k,JSON.stringify(v))}catch{}}};
+let lang=store.get('langue',null)||String(navigator.language||'en').slice(0,2).toLowerCase();if(!L[lang])lang='en';
+const t=(k,...a)=>{let s=L[lang][k]??L.en[k]??k;a.forEach((v,i)=>{s=s.replace('{'+i+'}',v)});return s};
+const fmtN=n=>Number(n||0).toLocaleString(lang);
+const fmtD=(d,short)=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString(lang,short?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})};
+const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+document.querySelectorAll('.modk').forEach(k=>{k.textContent=MAC?'⌘K':'Ctrl K'});
+
+/* ---------- session and API ---------- */
+/* The page is only served to a full session; every write carries its anti-CSRF token. */
+let CSRF='',NEWS=null;
+try{const j=await(await fetch('/api/compte/etat',{credentials:'same-origin'})).json();
+  if(!j.session||j.session.niveau!=='complet'||j.assistant?.doit){location.replace('/connexion');return}
+  CSRF=j.session.csrf||'';NEWS=j.nouveautes||null}catch{}
+async function api(path,o={}){const m=o.method||'GET';
+  const r=await fetch(path,{method:m,credentials:'same-origin',headers:{...(o.body?{'Content-Type':'application/json'}:{}),...(m!=='GET'?{'X-CSRF':CSRF}:{})},body:o.body?JSON.stringify(o.body):undefined});
+  if(r.status===401){location.href='/connexion';throw new Error('401')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||j.erreur||'HTTP '+r.status),{status:r.status});
+  return j}
+
+/* ---------- seeded random: the same memory always draws the same sky ---------- */
+let seed=1;
+const R=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let x=Math.imul(seed^seed>>>15,1|seed);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+const G=()=>{let u=0;while(!u)u=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*R())};
+
+/* ---------- state ---------- */
+const S=Object.assign({color:true,links:true,labels:true,comets:true,dust:true,nebula:true,rotate:true,group:'type'},store.get('vue',{}));
+let NS=store.get('espace','shared');if(NS!=='savoir')NS='shared';
+const PAL={note:'#9fb9ff',incident:'#ff9a86',projet:'#c7a8ff',procedure:'#e9d77e',machine:'#8fe0cf',service:'#86d6ff',reseau:'#b9a2ff',echange:'#ffa3d4',skill:'#a8e6a1',stock:'#dcd5c6',roadmap:'#7fd1c8',ambition:'#ffc98a',other:'#dcd5c6'};
+const EXTRA=['#8fe0cf','#9fb9ff','#ff9a86','#c7a8ff','#e9d77e','#ffa3d4','#86d6ff','#b9a2ff','#a8e6a1','#ffc98a'];
+let N=[],E=[],GROUPS=[],byId=new Map(),RAW=null,ACC=null,TOTAL=0;
+let pinned=store.get('epingles',[]).filter(p=>p&&Number.isInteger(p.id)).slice(0,5);
+const cam={yaw:.55,pitch:.46,dist:1080,tx:0,ty:0,tz:0,px:0,py:0};
+let anim=null,m=0,mT=0,grow=1.12,growing=false,focus=null,sel=null,hover=null,drag=null;
+let cur=null,curId=null,linksMore=false,bodyMore=false;
+const gName=g=>g.raw?g.key:t('g.'+g.key);
+
+/* ---------- the memory, laid out ---------- */
+function build(graph){
+  RAW=graph;TOTAL=graph.total||graph.nodes.length;seed=20261217;
+  const keyOf=n=>S.group==='source'?String(n.d?.sub||'').split(' · ')[0]||'other':(PAL[n.type]?n.type:'other');
+  const cnt=new Map();for(const n of graph.nodes){const k=keyOf(n);cnt.set(k,(cnt.get(k)||0)+1)}
+  const order=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1));
+  const keep=order.slice(0,order.length>9?8:9).map(x=>x[0]);
+  const fk=focus!=null&&GROUPS[focus]?GROUPS[focus].key:null;
+  GROUPS=keep.map((k,i)=>({key:k,raw:S.group==='source',c:S.group==='source'?EXTRA[i%EXTRA.length]:PAL[k],n:0,top:[]}));
+  if(order.length>keep.length&&!keep.includes('other'))GROUPS.push({key:'other',raw:false,c:PAL.other,n:0,top:[]});
+  const gi=new Map(GROUPS.map((g,i)=>[g.key,i])),oi=gi.get('other');
+  GROUPS.forEach((g,i)=>{const a=i/GROUPS.length*Math.PI*2+G()*.18,rad=GROUPS.length===1?0:i===0?360:250+R()*170;
+    g.cx=Math.cos(a)*rad;g.cy=GROUPS.length===1?0:G()*55;g.cz=Math.sin(a)*rad;
+    const u=1-2*(i+.5)/GROUPS.length,th=i*2.39996,rr=Math.sqrt(1-u*u);g.dx=Math.cos(th)*rr;g.dy=u;g.dz=Math.sin(th)*rr});
+  for(const n of graph.nodes){const g=gi.get(keyOf(n));GROUPS[g===undefined?oi:g].n++}
+  GROUPS.forEach(g=>{g.sig=Math.min(150,22+Math.sqrt(g.n)*4.6)});
+  N=[];byId=new Map();
+  for(const n of graph.nodes){let g=gi.get(keyOf(n));if(g===undefined)g=oi;const q=GROUPS[g],id=Number(String(n.id).slice(1));
+    const hole=GROUPS.length===1?70:0,gx=q.cx+G()*q.sig,gy=q.cy+G()*q.sig*.55,gz=q.cz+G()*q.sig;
+    const far=hole&&Math.hypot(gx,gz)<hole?hole/Math.max(1,Math.hypot(gx,gz)):1;
+    let dx=q.dx+G()*.32,dy=q.dy+G()*.32,dz=q.dz+G()*.32;const len=Math.hypot(dx,dy,dz)||1,pr=300+G()*5;
+    byId.set(id,N.length);
+    N.push({id,g,title:n.name||'#'+id,gx:gx*far,gy,gz:gz*far,px:dx/len*pr,py:dy/len*pr,pz:dz/len*pr,x:0,y:0,z:0,at:Date.parse(n.d?.at||'')||0,sub:n.d?.sub||'',gdeg:n.d?.deg||0,
+      links:new Set(),back:new Set(),delay:R(),sx:0,sy:0,ss:0,dz:0,a:1,ok:false})}
+  E=[];for(const[a,b]of graph.edges){const i=byId.get(Number(String(a).slice(1))),j=byId.get(Number(String(b).slice(1)));if(i===undefined||j===undefined||i===j)continue;E.push([i,j]);N[i].links.add(j);N[j].back.add(i)}
+  N.forEach(n=>{const k=mT;n.x=n.gx+(n.px-n.gx)*k;n.y=n.gy+(n.py-n.gy)*k;n.z=n.gz+(n.pz-n.gz)*k;n.deg=Math.max(n.gdeg,n.links.size+n.back.size);n.rad=1.1+Math.sqrt(Math.min(n.deg,80))*.62});
+  [...N].sort((a,b)=>a.at-b.at).forEach((n,i)=>{n.born=i/Math.max(1,N.length)});
+  GROUPS.forEach((g,i)=>{g.top=N.filter(n=>n.g===i).sort((a,b)=>b.deg-a.deg).slice(0,9)});
+  SPR=GROUPS.map(g=>sprite(g.c));
+  focus=fk==null?null:GROUPS.findIndex(g=>g.key===fk);if(focus<0)focus=null;
+  sel=curId!=null&&byId.has(curId)?byId.get(curId):null;hover=null;
+  $('void').style.display=N.length?'none':'block';
+  renderCrumb();renderFolders();renderPins();renderCount()}
+
+/* ---------- canvas and assets ---------- */
+const cv=$('c'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=1,F=1,BG='#000',FONT='system-ui';
+const sideW=()=>innerWidth>860&&!document.body.classList.contains('clean')?226:0;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);F=Math.min(W*1.45,H)*1.02;
+  const cs=getComputedStyle(document.documentElement);BG=cs.getPropertyValue('--bg').trim()||'#000';FONT=getComputedStyle(document.body).fontFamily;makeStars()}
+const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+function sprite(col){const Z=64,o=document.createElement('canvas');o.width=o.height=Z;const g=o.getContext('2d'),[r,gg,b]=hex(col);
+  const gr=g.createRadialGradient(Z/2,Z/2,0,Z/2,Z/2,Z/2);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.09,`rgba(${r},${gg},${b},.95)`);gr.addColorStop(.22,`rgba(${r},${gg},${b},.35)`);gr.addColorStop(.5,`rgba(${r},${gg},${b},.08)`);gr.addColorStop(1,`rgba(${r},${gg},${b},0)`);
+  g.fillStyle=gr;g.fillRect(0,0,Z,Z);return o}
+let SPR=[];const SPRW=sprite('#e9ecf5');
+const rnd=Math.random;
+const neb=document.createElement('canvas');neb.width=neb.height=900;
+(()=>{seed=7;const g=neb.getContext('2d');for(let i=0;i<70;i++){const x=450+G()*230,y=450+G()*170,r=60+R()*190,gr=g.createRadialGradient(x,y,0,x,y,r);const w=R()<.25?'120,135,170':'150,145,140';gr.addColorStop(0,`rgba(${w},${.028+R()*.03})`);gr.addColorStop(1,`rgba(${w},0)`);g.fillStyle=gr;g.fillRect(0,0,900,900)}})();
+let STARS=[];
+function makeStars(){STARS=[];const n=Math.round(W*H/2600);for(let i=0;i<n;i++)STARS.push([rnd()*W,rnd()*H,rnd()*.6+.1,rnd()*6.28,rnd()<.06])}
+const DUST=[];
+for(let i=0;i<2600;i++){const r=34+Math.pow(R(),1.7)*600,arm=i%3,sf=i%5<3,u=2*R()-1,ph=R()*6.283,q=Math.sqrt(1-u*u);
+  DUST.push({r,a:arm*2.094+r*.0105+G()*.3,y:G()*(5+r*.05),rr:390+Math.pow(R(),.8)*120,ry:G()*2.5,sf,ux:q*Math.cos(ph),uy:u,uz:q*Math.sin(ph),w:.06+R()*.1+(r<120?.15:0),warm:r<150})}
+const COM=[];for(let i=0;i<7;i++)COM.push({R:820+R()*360,inc:.25+R()*1.1,node:R()*6.28,t:R()*6.28,v:(.05+R()*.07)*(R()<.5?-1:1),len:.32+R()*.25});
+
+function flyTo(to,ms=1200){const from={};for(const k in to)from[k]=cam[k];anim={from,to,t0:performance.now(),ms}}
+const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+function proj(x,y,z,o){const dx=x-cam.tx,dy=y-cam.ty,dz=z-cam.tz,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
+  const x1=dx*cy-dz*sy,z1=dx*sy+dz*cy,y1=dy*cp-z1*sp,z2=dy*sp+z1*cp,d=z2+cam.dist;
+  if(d<30){o.ok=false;return o}const k=F/d;o.ok=true;o.x=W/2+sideW()/2+cam.px+x1*k;o.y=H/2+cam.py+y1*k;o.k=k;o.z=z2;return o}
+const P={},Q={};
+const groupCenter=(i,mm=m)=>{const g=GROUPS[i];return{x:g.cx+(g.dx*318-g.cx)*mm,y:g.cy+(g.dy*318-g.cy)*mm,z:g.cz+(g.dz*318-g.cz)*mm}};
+
+function drawHole(o,al){if(!o.ok||al<.01)return;const r=42*o.k,X=o.x,Y=o.y;cx.save();cx.globalAlpha=al;
+  let g=cx.createRadialGradient(X,Y,r*.8,X,Y,r*8);g.addColorStop(0,'rgba(255,205,150,.22)');g.addColorStop(.35,'rgba(255,180,120,.06)');g.addColorStop(1,'rgba(255,180,120,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r*8,0,7);cx.fill();
+  const flat=Math.max(.1,Math.abs(Math.sin(cam.pitch))*.55),disk=top=>{cx.save();cx.translate(X,Y);cx.rotate(-.07);cx.scale(1,flat);cx.beginPath();top?cx.rect(-r*6,-r*6,r*12,r*6):cx.rect(-r*6,0,r*12,r*6);cx.clip();
+    const d=cx.createRadialGradient(0,0,r*1.05,0,0,r*4.6);d.addColorStop(0,'rgba(255,240,215,0)');d.addColorStop(.06,'rgba(255,238,205,.95)');d.addColorStop(.22,'rgba(255,196,128,.7)');d.addColorStop(.55,'rgba(230,140,70,.2)');d.addColorStop(1,'rgba(200,110,50,0)');
+    cx.fillStyle=d;cx.beginPath();cx.arc(0,0,r*4.6,0,7);cx.fill();cx.restore()};
+  cx.globalCompositeOperation='lighter';disk(true);
+  cx.globalCompositeOperation='source-over';
+  g=cx.createRadialGradient(X,Y,r*.98,X,Y,r*1.6);g.addColorStop(0,'rgba(255,236,205,.95)');g.addColorStop(.14,'rgba(255,200,140,.55)');g.addColorStop(.5,'rgba(255,170,100,.12)');g.addColorStop(1,'rgba(255,170,100,0)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r*1.6,0,7);cx.fill();
+  cx.fillStyle='#000';cx.beginPath();cx.arc(X,Y,r,0,7);cx.fill();
+  cx.strokeStyle='rgba(255,244,225,.85)';cx.lineWidth=Math.max(.8,r*.035);cx.beginPath();cx.arc(X,Y,r*1.03,0,7);cx.stroke();
+  cx.globalCompositeOperation='lighter';disk(false);cx.restore()}
+function drawPlanet(o,al){if(!o.ok||al<.01)return;const r=294*o.k,X=o.x,Y=o.y;cx.save();cx.globalAlpha=al;
+  let g=cx.createRadialGradient(X,Y,r*.9,X,Y,r*1.22);g.addColorStop(0,'rgba(140,170,255,.14)');g.addColorStop(1,'rgba(140,170,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r*1.22,0,7);cx.fill();
+  g=cx.createRadialGradient(X-r*.35,Y-r*.4,r*.1,X,Y,r);g.addColorStop(0,'rgba(18,22,36,.35)');g.addColorStop(1,'rgba(2,2,6,.55)');cx.fillStyle=g;cx.beginPath();cx.arc(X,Y,r,0,7);cx.fill();
+  cx.strokeStyle='rgba(170,195,255,.18)';cx.lineWidth=1;cx.stroke();cx.restore()}
+
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=performance.now(),clock=0;
+function frame(now){requestAnimationFrame(frame);if(document.hidden)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;clock+=dt;
+  if(anim){const p=still?1:Math.min(1,(now-anim.t0)/anim.ms),e=ease(p);for(const k in anim.to)cam[k]=anim.from[k]+(anim.to[k]-anim.from[k])*e;if(p>=1)anim=null}
+  else if(S.rotate&&!still&&!drag&&hover==null)cam.yaw+=dt*.028;
+  m+=(mT-m)*Math.min(1,dt*1.6);if(still||Math.abs(mT-m)<.0005)m=mT;
+  if(growing){grow+=dt/7;if(grow>=1.12){grow=1.12;growing=false}}
+  for(const n of N){let k=Math.min(1,Math.max(0,m*1.5-n.delay*.5));k=k*k*(3-2*k);n.x=n.gx+(n.px-n.gx)*k;n.y=n.gy+(n.py-n.gy)*k;n.z=n.gz+(n.pz-n.gz)*k}
+
+  cx.globalCompositeOperation='source-over';cx.globalAlpha=1;cx.fillStyle=BG;cx.fillRect(0,0,W,H);
+  if(S.nebula){cx.globalAlpha=.9;const sz=Math.max(W,H)*1.5,ox=Math.sin(cam.yaw)*60;cx.drawImage(neb,W/2+sideW()/2-sz/2+ox,H/2-sz/2+Math.sin(cam.pitch)*40,sz,sz);cx.globalAlpha=1}
+  cx.fillStyle='#fff';for(const st of STARS){cx.globalAlpha=st[2]*(.65+.35*Math.sin(clock*1.3+st[3]));cx.fillRect(st[0],st[1],st[4]?1.6:1,st[4]?1.6:1)}
+  cx.globalAlpha=1;
+  const O=proj(0,0,0,{});
+  const nearHole=Math.max(0,1-(cam.dist-120)/400);
+  const hs=hover!=null?N[hover]:null,ss=sel!=null?N[sel]:null;
+  for(let i=0;i<N.length;i++){const n=N[i];proj(n.x,n.y,n.z,P);n.ok=P.ok;n.sx=P.x;n.sy=P.y;n.ss=P.k;n.dz=P.z;
+    let a=grow>=1.1?1:Math.max(0,Math.min(1,(grow-n.born)*28));
+    if(focus!=null&&n.g!==focus)a*=.13;
+    if(hs&&!(n===hs||hs.links.has(i)||hs.back.has(i)))a*=.35;
+    n.a=a}
+  cx.globalCompositeOperation='lighter';
+  if(S.dust){const cols=['rgba(255,214,170,','rgba(190,198,220,'];for(let w=0;w<2;w++){
+    for(const d of DUST){if(d.warm!==(w===0))continue;
+      d.a+=dt*(1.1/Math.sqrt(d.r))*(d.r<70?2.2:1);if(d.r<70){d.r-=dt*4;if(d.r<32)d.r=70}
+      let px,py,pz;const gx=Math.cos(d.a)*d.r,gz=Math.sin(d.a)*d.r;
+      if(d.sf){const sp=clock*.02,ca=Math.cos(sp),sa=Math.sin(sp),X=(d.ux*ca-d.uz*sa)*302,Z=(d.ux*sa+d.uz*ca)*302;px=gx+(X-gx)*m;py=d.y+(d.uy*302-d.y)*m;pz=gz+(Z-gz)*m}
+      else{const r=d.r+(d.rr-d.r)*m;px=Math.cos(d.a)*r;py=d.y+(d.ry-d.y)*m;pz=Math.sin(d.a)*r}
+      proj(px,py,pz,Q);if(!Q.ok)continue;
+      const back=m>.05&&d.sf&&Q.z>O.z;
+      cx.fillStyle=cols[w]+(d.w*(focus!=null?.4:1)*(d.sf?1+m*3.2:1)*(back?.3:1)).toFixed(3)+')';const z=Math.max(.6,Q.k*1.6);cx.fillRect(Q.x,Q.y,z,z)}}}
+  if(S.links){cx.lineWidth=.6;cx.strokeStyle=`rgba(200,210,245,${focus!=null?.025:.055*(1-m*.4)})`;cx.beginPath();
+    for(const[a,b]of E){const A=N[a],B=N[b];if(!A.ok||!B.ok||A.a<.2||B.a<.2)continue;if(focus!=null&&A.g===focus&&B.g===focus)continue;cx.moveTo(A.sx,A.sy);cx.lineTo(B.sx,B.sy)}cx.stroke();
+    if(focus!=null){cx.strokeStyle='rgba(215,225,255,.2)';cx.beginPath();for(const[a,b]of E){const A=N[a],B=N[b];if(A.g!==focus||B.g!==focus||!A.ok||!B.ok||A.a<.05||B.a<.05)continue;cx.moveTo(A.sx,A.sy);cx.lineTo(B.sx,B.sy)}cx.stroke()}
+    for(const x of[hs,ss]){if(!x||!x.ok)continue;cx.strokeStyle='rgba(235,240,255,.55)';cx.lineWidth=.9;cx.beginPath();for(const id of[...x.links,...x.back]){const B=N[id];if(!B.ok)continue;cx.moveTo(x.sx,x.sy);cx.lineTo(B.sx,B.sy)}cx.stroke()}}
+  cx.globalCompositeOperation='source-over';
+  const drawNodes=back=>{cx.globalCompositeOperation='lighter';for(const n of N){if(!n.ok||n.a<.01)continue;const isBack=n.dz>O.z;if(m>.02&&isBack!==back)continue;
+    const sp=S.color?SPR[n.g]:SPRW,z=n.rad*n.ss*(n===hs||n===ss?12:9);cx.globalAlpha=n.a*(m>.02&&isBack?1-m*.72:1);cx.drawImage(sp,n.sx-z/2,n.sy-z/2,z,z)}cx.globalAlpha=1};
+  drawHole(O,(1-m)*(1-nearHole*.3));
+  if(m>.02){drawNodes(true);cx.globalCompositeOperation='source-over';drawPlanet(O,Math.min(1,m*1.4));drawNodes(false)}else drawNodes(true);
+  cx.globalCompositeOperation='source-over';
+  if(ss&&ss.ok){const r=Math.max(9,ss.rad*ss.ss*3.2);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=1.2;cx.beginPath();cx.arc(ss.sx,ss.sy,r,0,7);cx.stroke();cx.strokeStyle='rgba(255,255,255,.18)';cx.beginPath();cx.arc(ss.sx,ss.sy,r+5+Math.sin(clock*2)*1.5,0,7);cx.stroke()}
+  if(S.comets&&!still){cx.globalCompositeOperation='lighter';cx.lineCap='round';for(const c of COM){c.t+=dt*c.v*.5;
+    const pt=(a,o)=>{let x=Math.cos(a)*c.R,y=0,z=Math.sin(a)*c.R;const ci=Math.cos(c.inc),si=Math.sin(c.inc);[y,z]=[y*ci-z*si,y*si+z*ci];const cn=Math.cos(c.node),sn=Math.sin(c.node);[x,z]=[x*cn-z*sn,x*sn+z*cn];return proj(x,y,z,o)};
+    const steps=36,dir=Math.sign(c.v);let prev=pt(c.t,{});if(!prev.ok)continue;const head={x:prev.x,y:prev.y,k:prev.k};
+    for(let i=1;i<=steps;i++){const q=pt(c.t-dir*c.len*i/steps,{});if(!q.ok)break;const f=1-i/steps;cx.strokeStyle=`rgba(235,238,250,${(f*f*.6*(focus!=null?.4:1)).toFixed(3)})`;cx.lineWidth=Math.max(.4,f*1.8);cx.beginPath();cx.moveTo(prev.x,prev.y);cx.lineTo(q.x,q.y);cx.stroke();prev=q}
+    const z=Math.max(10,head.k*26);cx.globalAlpha=focus!=null?.5:1;cx.drawImage(SPRW,head.x-z/2,head.y-z/2,z,z);cx.globalAlpha=1}}
+  cx.globalCompositeOperation='source-over';cx.textAlign='center';cx.textBaseline='alphabetic';
+  const boxes=[],free=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return false;boxes.push([x,y,w,h]);return true};
+  GROUPS.forEach(g=>{g._lx=null});
+  if(S.labels){
+    if(focus==null){GROUPS.forEach((g,i)=>{const c=groupCenter(i);proj(c.x,c.y-g.sig*.9*(1-m),c.z,Q);if(!Q.ok)return;
+      const vis=grow>=1.1?1:Math.min(1,Math.max(0,grow*1.6-.3)),fa=Math.max(.35,Math.min(1,1-Q.z/900))*vis*(m>.4&&Q.z>O.z+60?.25:1);if(fa<.05)return;if(!free(Q.x-40,Q.y-13,80,32))return;
+      cx.globalAlpha=fa;cx.font='600 12.5px '+FONT;cx.fillStyle='#fff';cx.fillText(gName(g),Q.x,Q.y);
+      cx.font='11px '+FONT;cx.fillStyle='rgba(200,200,210,.65)';cx.fillText(t('notes',fmtN(g.n)),Q.x,Q.y+14);
+      g._lx=Q.x;g._ly=Q.y;cx.globalAlpha=1})}
+    else if(GROUPS[focus]){cx.textAlign='left';cx.font='11.5px '+FONT;
+      for(const n of new Set([ss,hs,...GROUPS[focus].top].filter(Boolean))){if(!n.ok||n.a<.05)continue;const label=n.title.length>46?n.title.slice(0,45)+'…':n.title,lx=n.sx+n.rad*n.ss*2.4+6,lw=cx.measureText(label).width;if(!free(lx-2,n.sy-9,lw+4,17)&&n!==hs&&n!==ss)continue;cx.globalAlpha=n===hs||n===ss?1:.72;cx.fillStyle='#e9e9ef';cx.fillText(label,lx,n.sy+4)}cx.globalAlpha=1}
+  }
+  const hp=$('homePill');if(O.ok&&m<.5&&focus==null&&N.length){hp.style.opacity=1-m*2;hp.style.pointerEvents='auto';hp.style.left=O.x+'px';hp.style.top=(O.y+42*O.k*1.7)+'px'}else{hp.style.opacity=0;hp.style.pointerEvents='none'}
+}
+
+/* ---------- pointer ---------- */
+const tip=$('tip');
+function pickNode(x,y){let best=null,bd=1e9;for(let i=0;i<N.length;i++){const n=N[i];if(!n.ok||n.a<.3)continue;const r=Math.max(7,n.rad*n.ss*2.2),d=(n.sx-x)**2+(n.sy-y)**2;if(d<r*r&&d<bd){bd=d;best=i}}return best}
+function pickGroup(x,y){if(focus!=null||!S.labels)return null;let b=null;GROUPS.forEach((g,i)=>{if(g._lx!=null&&Math.abs(g._lx-x)<46&&y>g._ly-14&&y<g._ly+18)b=i});return b}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,moved:false,pan:e.button===2||e.shiftKey};cv.classList.add('drag')});
+const touches=new Map();let pinch=null;
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch'){touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size===2){const[a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){cam.dist=Math.max(160,Math.min(3200,cam.dist*pinch/d));anim=null}pinch=d;if(drag)drag.moved=true;return}}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+    if(drag.moved){anim=null;if(drag.pan){cam.px+=dx;cam.py+=dy}else{cam.yaw+=dx*.005;cam.pitch=Math.max(-1.45,Math.min(1.45,cam.pitch+dy*.005))}}
+    drag.x=e.clientX;drag.y=e.clientY;tip.style.opacity=0;return}
+  const i=pickNode(e.clientX,e.clientY);hover=i;const gp=i!=null?null:pickGroup(e.clientX,e.clientY);
+  cv.classList.toggle('hot',i!=null||gp!=null);
+  if(i!=null){const n=N[i],g=GROUPS[n.g];tip.innerHTML=`${esc(n.title)}<small><i style="background:${g.c}"></i>${esc(gName(g))} · ${esc(t('nlinks',n.deg))}</small>`;tip.style.left=Math.min(W-270,e.clientX+14)+'px';tip.style.top=Math.min(H-60,e.clientY+14)+'px';tip.style.opacity=1}else tip.style.opacity=0});
+cv.addEventListener('pointerleave',()=>{hover=null;tip.style.opacity=0});
+const up=e=>{touches.delete(e.pointerId);if(touches.size<2)pinch=null;if(!drag)return;const d=drag;drag=null;cv.classList.remove('drag');
+  if(e.pointerType==='touch')hover=null;
+  if(!d.moved&&e.button!==2){const i=pickNode(e.clientX,e.clientY);if(i!=null)openNote(N[i].id,true);else{const g=pickGroup(e.clientX,e.clientY);if(g!=null)focusGroup(g)}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{e.preventDefault();anim=null;cam.dist=Math.max(160,Math.min(3200,cam.dist*Math.exp(e.deltaY*.0012)))},{passive:false});
+
+function focusGroup(i,fly=true){focus=i;if(fly){const c=groupCenter(i,mT);flyTo({tx:c.x,ty:c.y,tz:c.z,dist:520+GROUPS[i].sig*2.2,px:0,py:0})}renderCrumb();renderFolders()}
+function home(){focus=null;closePanel();flyTo({tx:0,ty:0,tz:0,dist:1080,pitch:.46,px:0,py:0},1400);renderCrumb();renderFolders()}
+
+/* ---------- note panel ---------- */
+const IC={x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pin:'<svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>',
+  clock:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  words:'<svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>',
+  link:'<svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg>',
+  ask:'<svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></svg>',
+  copy:'<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  back:'<svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  plus:'<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  uni:'<svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg>'};
+const colorOf=id=>{const i=byId.get(id);return i===undefined?'#6b6b76':GROUPS[N[i].g].c};
+function bodyHTML(s){return String(s||'').replace(/\r/g,'').split(/\n{2,}/).filter(x=>x.trim()).map(b=>{const ls=b.split('\n').filter(l=>l.trim());
+  if(ls.length&&ls.every(l=>/^\s*[-*•]\s+/.test(l)))return'<ul>'+ls.map(l=>'<li>'+esc(l.replace(/^\s*[-*•]\s+/,''))+'</li>').join('')+'</ul>';
+  return'<p>'+esc(b.trim()).replace(/\n/g,'<br>')+'</p>'}).join('')}
+async function openNote(id,fly){id=Number(id);const i=byId.get(id);curId=id;cur=null;linksMore=false;bodyMore=false;
+  if(i!==undefined){const n=N[i];sel=i;if(focus!==n.g)focusGroup(n.g,false);
+    if(fly){const wide=innerWidth>860;flyTo({tx:n.x,ty:n.y,tz:n.z,dist:Math.min(cam.dist,470),px:wide?-150:0,py:wide?0:-H*.22},1100)}}
+  else sel=null;
+  renderPanel();$('panel').classList.add('open');document.body.classList.add('noted');renderCrumb();renderFolders();
+  try{history.replaceState(null,'','/e/'+id)}catch{}
+  try{const e=await api('/v1/entry?id='+id);if(curId!==id)return;cur=e;renderPanel();
+    const p=pinned.find(x=>x.id===id);if(p&&p.title!==e.title){p.title=e.title;store.set('epingles',pinned);renderPins()}}
+  catch(err){if(curId!==id)return;cur={gone:true};renderPanel();if(err.status===404){pinned=pinned.filter(x=>x.id!==id);store.set('epingles',pinned);renderPins()}}}
+function closePanel(){if(curId==null)return;sel=null;curId=null;cur=null;$('panel').classList.remove('open');document.body.classList.remove('noted');if(!anim)flyTo({px:0,py:0},600);renderCrumb();try{history.replaceState(null,'','/')}catch{}}
+function renderPanel(){if(curId==null)return;const i=byId.get(curId),n=i===undefined?null:N[i],g=n?GROUPS[n.g]:null,e=cur,pb=$('panel').querySelector('.pb'),keep=pb&&e&&pb.dataset.id==curId?pb.scrollTop:0;
+  const title=e&&e.title?e.title:n?n.title:'#'+curId,isPin=pinned.some(p=>p.id===curId);
+  let inner;
+  if(!e)inner=`<h2>${esc(title)}</h2><div class="quiet">${esc(t('loading'))}</div>`;
+  else if(e.gone)inner=`<h2>${esc(title)}</h2><div class="quiet">${esc(t('gone'))}</div>`;
+  else{const body=String(e.body||''),long=body.length>1600,shown=long&&!bodyMore?body.slice(0,1400).replace(/\s+\S*$/,'')+'…':body;
+    const words=(e.title+' '+body).trim().split(/\s+/).filter(Boolean).length,ls=e.links||[];
+    const items=(linksMore?ls:ls.slice(0,5)).map(l=>`<button class="bl" data-id="${l.id}"><b><i style="background:${colorOf(l.id)}"></i><span>${esc(l.title||'#'+l.id)}</span></b><small>${esc(t(l.dir==='in'?'p.in':'p.out'))} · ${esc(String(l.relation||'').replace(/_/g,' '))}</small></button>`).join('');
+    inner=`<h2>${esc(title)}</h2>
+    <div class="meta"><span>${IC.clock}${esc(fmtD(e.occurred_at||e.created_at))}</span><span>${IC.words}${esc(t('words',fmtN(words)))}</span><span>${IC.link}${esc(t('nlinks',ls.length))}</span></div>
+    <div class="meta"><span>${esc(e.source)} · ${esc(e.kind)}${e.level?' · '+esc(e.level):''}${e.dup_count>1?' · '+esc(t('p.dup',e.dup_count)):''}</span></div>
+    ${(e.tags||[]).length?`<div class="tags">${e.tags.slice(0,12).map(x=>`<span>#${esc(x)}</span>`).join('')}</div>`:''}
+    <div class="body">${bodyHTML(shown)}</div>
+    ${long?`<button class="more" id="bodyMore">${esc(t(bodyMore?'less':'p.full'))}</button>`:''}
+    <div class="blh"><span>${esc(t('p.links'))}</span><span>${ls.length}</span></div>
+    ${ls.length?items:`<div class="quiet">${esc(t('p.none'))}</div>`}
+    ${ls.length>5?`<button class="more" id="blMore">${esc(linksMore?t('less'):t('more',ls.length-5))}</button>`:''}`}
+  $('panel').innerHTML=`<div class="ph"><span class="chip"><i style="background:${g?g.c:'#6b6b76'}"></i>${esc(g?gName(g):e&&e.kind?e.kind:'…')}</span><span style="flex:1"></span>
+    <button class="ib ${isPin?'on':''}" id="pinBtn" title="${esc(t('p.pin'))}" aria-pressed="${isPin}">${IC.pin}</button><button class="ib" id="closeP" title="${esc(t('close'))} (Esc)">${IC.x}</button></div>
+  <div class="pb" data-id="${curId}">${inner}</div>
+  <div class="pf"><button class="go" id="askNote">${IC.ask}${esc(t('p.ask'))}</button><button class="sq" id="copyNote" title="${esc(t('p.copy'))}">${IC.copy}</button></div>`;
+  $('panel').querySelector('.pb').scrollTop=keep}
+$('panel').addEventListener('click',e=>{const a=e.target.closest('[data-id].bl');if(a)return openNote(+a.dataset.id,true);
+  if(e.target.closest('#closeP'))closePanel();
+  else if(e.target.closest('#blMore')){linksMore=!linksMore;renderPanel()}
+  else if(e.target.closest('#bodyMore')){bodyMore=!bodyMore;renderPanel()}
+  else if(e.target.closest('#pinBtn')){const i=pinned.findIndex(p=>p.id===curId);if(i<0){const n=byId.get(curId);pinned.unshift({id:curId,title:cur&&cur.title||(n!==undefined?N[n].title:'#'+curId)})}else pinned.splice(i,1);pinned=pinned.slice(0,5);store.set('epingles',pinned);renderPins();renderPanel()}
+  else if(e.target.closest('#askNote')){const n=byId.get(curId);openSearch(cur&&cur.title||(n!==undefined?N[n].title:''),true)}
+  else if(e.target.closest('#copyNote')){const u=location.origin+'/e/'+curId;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast(t('copied')),()=>toast(u))}});
+
+function renderCrumb(){const c=$('crumb');
+  if(focus==null||!GROUPS[focus]){c.innerHTML=`<button class="cur">${IC.uni}${esc(t('all'))} <small>${esc(t('notes',fmtN(TOTAL)))}</small></button>`;return}
+  const g=GROUPS[focus];
+  c.innerHTML=`<button id="cAll">${IC.back}${esc(t('all'))}</button><span class="sep"></span><button class="${curId==null?'cur':''}" id="cG"><i style="background:${g.c}"></i>${esc(gName(g))} <small>${esc(t('notes',fmtN(g.n)))}</small></button>`;
+  $('cAll').onclick=home;$('cG').onclick=()=>{if(curId!=null){closePanel();focusGroup(focus)}}}
+function renderFolders(){$('fold').innerHTML=GROUPS.map((g,i)=>`<button data-g="${i}" class="${focus===i?'on':''}"><i style="background:${g.c}"></i><span>${esc(gName(g))}</span><em>${fmtN(g.n)}</em></button>`).join('')}
+$('fold').addEventListener('click',e=>{const a=e.target.closest('[data-g]');if(!a)return;document.body.classList.remove('menu');closePanel();focusGroup(+a.dataset.g)});
+function renderPins(){$('pins').innerHTML=pinned.length?pinned.map(p=>`<button data-id="${p.id}"><i style="background:${colorOf(p.id)}"></i><span>${esc(p.title)}</span></button>`).join(''):esc(t('pin.empty'))}
+$('pins').addEventListener('click',e=>{const a=e.target.closest('[data-id]');if(a){document.body.classList.remove('menu');openNote(+a.dataset.id,true)}});
+function renderCount(){const links=ACC?ACC.liens:E.length;$('count').innerHTML=t('count',fmtN(TOTAL),fmtN(links))+(TOTAL>N.length?'<br>'+esc(t('shown',fmtN(N.length),fmtN(TOTAL))):'')}
+
+/* ---------- modals: home, journal, review, new note ---------- */
+const dashS=$('dashScrim'),dash=$('dash');let modal=null,lastFocus=null;
+function openModal(kind,narrow){modal=kind;dash.classList.toggle('narrow',!!narrow);if(!dashS.classList.contains('open'))lastFocus=document.activeElement;dashS.classList.add('open')}
+function closeModal(){modal=null;dashS.classList.remove('open');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+const head=(title,extra='')=>`<div class="dh"><b>${esc(title)}</b>${extra}<button class="x" data-x title="${esc(t('close'))} (Esc)">${IC.x}</button></div>`;
+function renderDash(){const a=ACC||{total:TOTAL,liens:E.length,maj_7j:0,semaines:[],par_jour:[],plus_reliees:[],a_suivre:{},sources:[]};
+  const spark=k=>{const b=(a.semaines||[]).map(w=>w[k]||0),mx=Math.max(...b,1);return b.map(v=>`<i style="height:${Math.max(8,v/mx*100)}%"></i>`).join('')};
+  const per=new Map((a.par_jour||[]).map(d=>[d.jour,d.n])),days=[];for(let i=29;i>=0;i--){const d=new Date(Date.now()-i*864e5);days.push([d,per.get(d.toISOString().slice(0,10))||0])}
+  const mx=Math.max(...days.map(d=>d[1]),1);
+  const svg=`<svg viewBox="0 0 300 150" preserveAspectRatio="none" role="img" aria-label="${esc(t('d.chart'))}"><g font-size="9" fill="#6f6f7a"><text x="0" y="12">${mx}</text><text x="0" y="74">${Math.round(mx/2)}</text><text x="0" y="128">0</text></g>
+    <path d="M22 9H300M22 71H300M22 125H300" stroke="rgba(255,255,255,.06)"/>
+    ${days.map(([d,v],i)=>`<rect x="${(24+i*9.2).toFixed(1)}" y="${(125-v/mx*116).toFixed(1)}" width="6" height="${Math.max(1.5,v/mx*116).toFixed(1)}" rx="1.5" opacity="${v?1:.3}"><title>${esc(fmtD(d))}: ${v}</title></rect>`).join('')}
+    <g font-size="9" fill="#6f6f7a"><text x="24" y="144">${esc(fmtD(days[0][0],1))}</text><text x="160" y="144" text-anchor="middle">${esc(fmtD(days[15][0],1))}</text><text x="300" y="144" text-anchor="end">${esc(fmtD(days[29][0],1))}</text></g></svg>`;
+  const byG=GROUPS.map((g,i)=>[g,i]).sort((x,y)=>y[0].n-x[0].n).slice(0,5),gmx=byG.length?byG[0][0].n:1;
+  const top=(a.plus_reliees||[]).slice(0,5),tmx=top.length?top[0].n:1,f=a.a_suivre||{},rev=(f.a_relier||0);
+  const since=a.depuis&&(a.depuis.n||a.depuis.liens)?`<div class="since">${esc(t('d.since',fmtN(a.depuis.n),fmtN(a.depuis.liens)))}</div>`:'';
+  dash.innerHTML=head(t('nav.home'),`<span class="date">${esc(fmtD(Date.now()))}</span>`)+since+`
+  <div class="kpis">
+    <div class="kpi"><b>${fmtN(a.total)}</b><span>${esc(t('nav.notes'))}</span><small>${esc(t('d.in',GROUPS.length))}</small><div class="spark">${spark('entrees')}</div></div>
+    <div class="kpi"><em>${esc(t('d.pernote',(a.total?a.liens/a.total:0).toFixed(1)))}</em><b>${fmtN(a.liens)}</b><span>${esc(t('p.links'))}</span><small>${esc(t('d.between'))}</small><div class="spark">${spark('liens')}</div></div>
+    <div class="kpi"><em>${a.total?Math.round(a.maj_7j/a.total*100):0}%</em><b>${fmtN(a.maj_7j)}</b><span>${esc(t('d.week'))}</span><small>${esc(t('d.week2'))}</small><div class="spark">${spark('entrees')}</div></div>
+    <button class="kpi" data-review><b>${fmtN(rev)}</b><span>${esc(t('nav.review'))}</span><small>${esc(t('d.review2'))}</small></button>
+  </div>
+  <div class="row">
+    <div class="card chart"><h4>${esc(t('d.chart'))}</h4><p>${esc(t('d.chart2'))}</p>${svg}</div>
+    <div class="card"><h4>${esc(t('d.byg'))}</h4><p>${esc(t('d.byg2'))}</p><div class="bars">${byG.map(([g,i])=>`<button data-g="${i}"><div><span>${esc(gName(g))}</span><em>${fmtN(g.n)}</em></div><s><u style="width:${g.n/gmx*100}%"></u></s></button>`).join('')}</div></div>
+    <div class="card"><h4>${esc(t('d.top'))}</h4><p>${esc(t('d.top2'))}</p><div class="bars">${top.map(n=>`<button data-id="${n.id}"><div><span>${esc(n.titre)}</span><em>${n.n}</em></div><s><u style="width:${n.n/tmx*100}%"></u></s></button>`).join('')}</div></div>
+  </div>
+  <div class="dfoot"><span><b>${fmtN((a.sources||[]).length)}</b> ${esc(t('d.sources'))}</span><span><b>${fmtN(f.lecons||0)}</b> ${esc(t('d.lessons'))}</span><span><b>${fmtN(f.outils||0)}</b> ${esc(t('d.tools'))}</span>${f.vectorisation?`<span><b>${fmtN(f.vectorisation)}</b> ${esc(t('d.vectors'))}</span>`:''}</div>`}
+function openDash(){renderDash();openModal('home')}
+/* Journal: what was written, day by day, five lines a day then the rest on demand. */
+let jOpen=new Set(),jDays=7;
+function renderJournal(onlyToday){const list=[...N].filter(n=>n.at).sort((a,b)=>b.at-a.at),days=new Map(),key=d=>new Date(d).toLocaleDateString('sv');
+  const today=key(Date.now());for(const n of list){const k=key(n.at);if(onlyToday&&k!==today)continue;if(!days.has(k))days.set(k,[]);days.get(k).push(n)}
+  const ks=[...days.keys()],shownK=ks.slice(0,jDays);
+  dash.innerHTML=head(t(onlyToday?'nav.today':'nav.journal'),`<span class="date">${esc(fmtD(Date.now()))}</span>`)+(ks.length?shownK.map(k=>{const all=days.get(k),o=jOpen.has(k),it=o?all:all.slice(0,5);
+    return`<div class="day">${esc(fmtD(all[0].at))} · ${all.length}</div>`+it.map(n=>`<button class="li" data-id="${n.id}"><i style="background:${GROUPS[n.g].c}"></i><span>${esc(n.title)}</span><small>${esc(gName(GROUPS[n.g]))}</small></button>`).join('')+(all.length>5?`<button class="more" data-day="${k}">${esc(o?t('less'):t('more',all.length-5))}</button>`:'')}).join('')+(ks.length>jDays?`<button class="more" data-days>${esc(t('more',ks.length-jDays))}</button>`:''):`<div class="quiet">${esc(t(onlyToday?'j.empty':'r.empty'))}</div>`)}
+let rev=[],revMore=false;
+async function openReview(){openModal('review',true);dash.innerHTML=head(t('r.title'))+`<div class="quiet">${esc(t('loading'))}</div>`;
+  try{rev=(await api('/v1/liens/proposes?limit=50')).proposes||[]}catch{rev=[]}if(modal==='review')renderReview()}
+function renderReview(){const it=revMore?rev:rev.slice(0,5);
+  dash.innerHTML=head(t('r.title'))+`<div class="lead">${esc(t('r.sub'))}</div>`+(rev.length?it.map(p=>`<div class="pair" data-p="${p.id}">
+    <button class="li" data-id="${p.a.id}"><i style="background:${colorOf(p.a.id)}"></i><span>${esc(p.a.titre||'#'+p.a.id)}</span><small>${esc(p.a.source||'')}</small></button>
+    <button class="li" data-id="${p.b.id}"><i style="background:${colorOf(p.b.id)}"></i><span>${esc(p.b.titre||'#'+p.b.id)}</span><small>${esc(p.b.source||'')}</small></button>
+    ${p.detail?`<p>${esc(p.detail)}</p>`:''}<div class="acts"><button class="btn" data-dec="0">${esc(t('r.skip'))}</button><button class="btn pri" data-dec="1">${IC.link}${esc(t('r.link'))}</button></div></div>`).join('')+(rev.length>5?`<button class="more" data-revmore>${esc(revMore?t('less'):t('more',rev.length-5))}</button>`:''):`<div class="quiet">${esc(t('r.empty'))}</div>`)}
+function setBadge(n){const b=$('revN');b.hidden=!n;b.textContent=n>99?'99+':n}
+function openNew(){openModal('new',true);dash.innerHTML=head(t('new'))+`<form class="form" id="noteForm"><label for="nT">${esc(t('n.title'))}</label><input id="nT" maxlength="300" autocomplete="off" required>
+  <label for="nB">${esc(t('n.body'))}</label><textarea id="nB" maxlength="60000"></textarea>
+  <label for="nG">${esc(t('n.tags'))}</label><input id="nG" maxlength="300" autocomplete="off">
+  <div class="acts"><button type="button" class="btn" data-x>${esc(t('n.cancel'))}</button><button class="btn pri" id="nS">${esc(t('n.save'))}</button></div></form>`;
+  setTimeout(()=>$('nT')&&$('nT').focus(),30)}
+dash.addEventListener('submit',async e=>{e.preventDefault();const title=$('nT').value.trim();if(title.length<2)return toast(t('n.need'));
+  const b=$('nS');b.disabled=true;
+  try{const r=await api('/v1/notes',{method:'POST',body:{title,body:$('nB').value,tags:$('nG').value.split(/[\s,]+/).filter(Boolean).slice(0,12),ns:NS}});
+    closeModal();toast(t(r.duplicate?'n.dup':'n.saved'));await load(true);openNote(r.id,true)}
+  catch(err){b.disabled=false;toast(err.status===403?t('n.denied'):err.status===400?err.message:t('err'))}});
+dashS.addEventListener('click',async e=>{if(e.target===dashS||e.target.closest('[data-x]'))return closeModal();
+  const d=e.target.closest('[data-dec]');
+  if(d){const box=d.closest('[data-p]'),id=+box.dataset.p,yes=d.dataset.dec==='1';box.querySelectorAll('.btn').forEach(b=>{b.disabled=true});
+    try{await api('/v1/liens/proposes/decider',{method:'POST',body:{id,accepter:yes,relation:'relates_to'}});rev=rev.filter(p=>p.id!==id);toast(t(yes?'r.done':'r.skipped'));if(ACC&&ACC.a_suivre)ACC.a_suivre.a_relier=Math.max(0,(ACC.a_suivre.a_relier||1)-1);setBadge(ACC&&ACC.a_suivre?ACC.a_suivre.a_relier:rev.length);renderReview();if(yes)load(true)}
+    catch(err){toast(err.status===403?t('n.denied'):t('err'));box.querySelectorAll('.btn').forEach(b=>{b.disabled=false})}return}
+  if(e.target.closest('[data-revmore]')){revMore=!revMore;return renderReview()}
+  if(e.target.closest('[data-review]'))return openReview();
+  const day=e.target.closest('[data-day]');if(day){const k=day.dataset.day;jOpen.has(k)?jOpen.delete(k):jOpen.add(k);return renderJournal(modal==='today')}
+  if(e.target.closest('[data-days]')){jDays+=7;return renderJournal(false)}
+  const g=e.target.closest('[data-g]'),n=e.target.closest('[data-id]');
+  if(g){closeModal();closePanel();focusGroup(+g.dataset.g)}else if(n){closeModal();openNote(+n.dataset.id,true)}});
+
+/* ---------- search and questions ---------- */
+const sS=$('searchScrim'),q=$('q'),res=$('res');let rows=[],hi=0,sMode='find',sSeq=0,sTimer=null,asking=null;
+const SEARCH_IC='<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>';
+function openSearch(text,ask){if(!sS.classList.contains('open'))lastFocus=document.activeElement;sS.classList.add('open');q.value=text||'';sMode='find';setTimeout(()=>q.focus(),20);if(ask&&q.value.trim())askMemory();else doSearch(true)}
+function closeSearch(){sS.classList.remove('open');q.blur();if(asking){asking.abort();asking=null}if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+const hitRow=(h,i)=>`<button class="li ${i===hi?'on':''}" data-row="${i}"><i style="background:${colorOf(h.id)}"></i><div><span>${esc(h.title||'#'+h.id)}</span>${h.snippet?`<small>${esc(String(h.snippet).replace(/\s+/g,' ').slice(0,140))}</small>`:''}</div><small>${esc(h.source||'')}${h.when?' · '+esc(fmtD(h.when,1)):''}</small></button>`;
+function drawRows(label){const v=q.value.trim();
+  res.innerHTML=rows.map((r,i)=>r.ask?`<button class="li ask ${i===hi?'on':''}" data-row="${i}">${IC.ask}<span>${esc(t('s.ask'))} <span style="color:var(--mute)">“${esc(v.length>60?v.slice(0,59)+'…':v)}”</span></span><kbd>Tab</kbd></button>`:hitRow(r,i)).join('')
+    .replace(/^/,label&&rows.some(r=>!r.ask)?`<div class="lbl2">${esc(label)}</div>`:'')+(rows.some(r=>!r.ask)?'':`<div class="empty">${esc(label===t('s.searching')?label:t('s.none'))}</div>`);
+  const on=res.querySelector('.on');on&&on.scrollIntoView({block:'nearest'})}
+function doSearch(now){sMode='find';if(asking){asking.abort();asking=null}const v=q.value.trim(),seq=++sSeq;clearTimeout(sTimer);
+  if(!v){rows=((ACC&&ACC.recents)||[]).map(r=>({id:r.id,title:r.titre,source:r.source,when:r.quand}));hi=0;return drawRows(t('s.recent'))}
+  rows=[{ask:true},...rows.filter(r=>!r.ask)];hi=Math.min(hi,rows.length-1);drawRows(rows.length>1?'':t('s.searching'));
+  sTimer=setTimeout(async()=>{try{const r=await api('/v1/search?limit=20&ns='+encodeURIComponent(NS)+'&q='+encodeURIComponent(v));if(seq!==sSeq)return;
+      rows=[{ask:true},...(r.hits||[]).map(h=>({id:h.id,title:h.title,snippet:h.snippet,source:h.source,when:h.occurred_at}))];hi=rows.length>1?1:0;drawRows()}
+    catch{if(seq===sSeq){rows=[{ask:true}];hi=0;drawRows()}}},now?0:220)}
+function pickRow(i){const r=rows[i];if(!r)return;if(r.ask)return askMemory();const v=q.value.trim();
+  if(v)api('/v1/click',{method:'POST',body:{q:v,entry_id:r.id}}).catch(()=>{});   /* the memory learns which note answered */
+  closeSearch();openNote(r.id,true)}
+/* A question: the sources arrive first, then the answer word by word when an AI is connected. */
+async function askMemory(){const v=q.value.trim();if(!v)return;sMode='ask';++sSeq;clearTimeout(sTimer);if(asking)asking.abort();const ctl=asking=new AbortController();
+  let text='',src=null,done=false,failed=false;rows=[];
+  const draw=()=>{const hits=src?(src.hits||[]).slice(0,5):[];rows=hits.map(h=>({id:h.id,title:h.title,snippet:h.snippet,source:h.source,when:h.occurred_at}));hi=-1;
+    res.innerHTML=`<button class="li" data-back>${IC.back}<span>${esc(t('s.back'))}</span></button>`+
+      (failed?`<div class="answer wait">${esc(t('s.err'))}</div>`:text?`<div class="answer">${esc(text)}</div>`:`<div class="answer wait">${esc(done?t('s.noanswer'):t('s.thinking'))}</div>`)+
+      (rows.length?`<div class="lbl2">${esc(t('s.sources'))}</div>`+rows.map((h,i)=>hitRow(h,i)).join(''):'')};
+  draw();
+  try{const r=await fetch('/v1/answer?stream=1&ns='+encodeURIComponent(NS)+'&q='+encodeURIComponent(v),{credentials:'same-origin',signal:ctl.signal});
+    if(r.status===401){location.href='/connexion';return}if(!r.ok||!r.body)throw new Error('HTTP '+r.status);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',lastDraw=0;
+    for(;;){const{value,done:end}=await rd.read();if(end)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n\n'))>=0){const bloc=buf.slice(0,i);buf=buf.slice(i+2);const ty=(bloc.match(/^event: (.+)$/m)||[])[1],da=(bloc.match(/^data: (.*)$/m)||[])[1];if(!ty||da==null)continue;
+        let d;try{d=JSON.parse(da)}catch{continue}
+        if(ty==='sources'){src=d;draw()}else if(ty==='jeton'){text+=d.t||'';const now=performance.now();if(now-lastDraw>80){lastDraw=now;draw()}}else if(ty==='fin'){if(d.answer)text=d.answer}}}
+    done=true}catch(err){if(ctl.signal.aborted)return;failed=!src;done=true}
+  if(asking===ctl){asking=null;draw()}}
+q.addEventListener('input',()=>doSearch());
+q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){hi=Math.min(rows.length-1,hi+1);sMode==='find'?drawRows():markRow();e.preventDefault()}
+  else if(e.key==='ArrowUp'){hi=Math.max(0,hi-1);sMode==='find'?drawRows():markRow();e.preventDefault()}
+  else if(e.key==='Tab'&&sMode==='find'&&q.value.trim()){e.preventDefault();askMemory()}
+  else if(e.key==='Enter'){e.preventDefault();if(sMode==='ask'){if(hi>=0)pickRow(hi)}else if(rows.length)pickRow(Math.max(0,hi))}});
+function markRow(){res.querySelectorAll('[data-row]').forEach(b=>b.classList.toggle('on',+b.dataset.row===hi));const on=res.querySelector('.on');on&&on.scrollIntoView({block:'nearest'})}
+sS.addEventListener('click',e=>{if(e.target===sS)return closeSearch();if(e.target.closest('[data-back]')){doSearch(true);q.focus();return}const a=e.target.closest('[data-row]');if(a)pickRow(+a.dataset.row)});
+
+/* ---------- toolbar, navigation, keys ---------- */
+function morphLabel(){$('morphL').textContent=t(mT?'tb.galaxy':'tb.planet')}
+function morph(){mT=mT?0:1;$('morphBtn').classList.toggle('on',!!mT);morphLabel();toast(t(mT?'t.planet':'t.galaxy'));if(focus!=null){const c=groupCenter(focus,mT);flyTo({tx:c.x,ty:c.y,tz:c.z},1400)}}
+function growIt(){if(!N.length)return;home();grow=0;growing=true;toast(t('t.grow'))}
+const toastEl=$('toast');let tt;function toast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2600)}
+$('morphBtn').onclick=morph;$('resetBtn').onclick=home;$('searchBtn').onclick=()=>openSearch();$('homePill').onclick=openDash;$('newNote').onclick=$('voidNew').onclick=()=>{document.body.classList.remove('menu');openNew()};
+$('custBtn').onclick=e=>{e.stopPropagation();$('pop').classList.toggle('open');$('custBtn').classList.toggle('on')};
+document.addEventListener('click',e=>{if(!e.target.closest('#pop')&&!e.target.closest('#custBtn')){$('pop').classList.remove('open');$('custBtn').classList.remove('on')}
+  if(document.body.classList.contains('menu')&&!e.target.closest('#side')&&!e.target.closest('#menuBtn'))document.body.classList.remove('menu')});
+$('pop').querySelectorAll('input[data-k]').forEach(i=>{i.checked=!!S[i.dataset.k]});
+$('groupSel').value=S.group==='source'?'source':'type';$('langSel').value=lang;
+$('pop').addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.k){S[el.dataset.k]=el.checked;store.set('vue',S)}
+  else if(el.id==='groupSel'){S.group=el.value;store.set('vue',S);if(RAW){focus=null;closePanel();build(RAW);home()}}
+  else if(el.id==='langSel'){lang=el.value;store.set('langue',lang);applyLang()}});
+$('menuBtn').onclick=()=>document.body.classList.toggle('menu');
+$('spaces').addEventListener('click',e=>{const b=e.target.closest('[data-ns]');if(!b||b.dataset.ns===NS)return;NS=b.dataset.ns;store.set('espace',NS);markSpace();focus=null;closePanel();load().then(home)});
+function markSpace(){$('spaces').querySelectorAll('[data-ns]').forEach(b=>b.classList.toggle('on',b.dataset.ns===NS))}
+$('nav').addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a)return;const k=a.dataset.nav;document.body.classList.remove('menu');
+  if(k==='home')openDash();else if(k==='search'||k==='notes')openSearch();else if(k==='universe')home();else if(k==='review')openReview();
+  else{jOpen=new Set();jDays=7;renderJournal(k==='today');openModal(k)}});
+addEventListener('keydown',e=>{const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();sS.classList.contains('open')?closeSearch():openSearch();return}
+  if(e.key==='Escape'){if(sS.classList.contains('open'))return closeSearch();if(dashS.classList.contains('open'))return closeModal();if($('pop').classList.contains('open')){$('pop').classList.remove('open');$('custBtn').classList.remove('on');return}
+    if(document.body.classList.contains('menu'))return document.body.classList.remove('menu');if(document.body.classList.contains('clean'))return document.body.classList.remove('clean');if(curId!=null)return closePanel();if(focus!=null)return home();return}
+  if(typing||e.metaKey||e.ctrlKey||e.altKey||sS.classList.contains('open')||dashS.classList.contains('open'))return;
+  const k=e.key.toLowerCase();
+  if(e.key===' '){if(e.target.tagName==='BUTTON'||e.target.tagName==='A')return;e.preventDefault();morph()}else if(k==='g')growIt();else if(k==='h')document.body.classList.toggle('clean');
+  else if(k==='r')home();else if(k==='n')openNew();else if(e.key==='/'){e.preventDefault();openSearch()}});
+addEventListener('resize',resize);
+
+/* ---------- texts ---------- */
+function applyLang(){document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=t(e.dataset.t)});
+  document.querySelectorAll('[data-tt]').forEach(e=>{e.title=t(e.dataset.tt);e.setAttribute('aria-label',t(e.dataset.tt))});
+  document.querySelectorAll('[data-tp]').forEach(e=>{e.placeholder=t(e.dataset.tp)});
+  document.title='SYNAPSE — '+t('sub');morphLabel();renderCrumb();renderFolders();renderPins();renderCount();if(curId!=null)renderPanel();
+  if(modal==='home')renderDash();else if(modal==='review')renderReview();else if(modal==='journal'||modal==='today')renderJournal(modal==='today')}
+
+/* ---------- loading, live updates ---------- */
+let loading=null;
+async function load(quiet){if(loading)return loading;
+  loading=(async()=>{const since=store.get('visite',null);
+    try{const[g,a]=await Promise.all([api('/v1/graph?limit=1400&ns='+encodeURIComponent(NS)),api('/v1/accueil?ns='+encodeURIComponent(NS)+(since?'&depuis='+encodeURIComponent(since):'')).catch(()=>null)]);
+      ACC=a;if(a&&a.moi){$('meN').textContent=a.moi;$('meI').textContent=a.moi.slice(0,1).toUpperCase()}
+      build(g);if(a)TOTAL=Math.max(TOTAL,0);renderCount();setBadge(a&&a.a_suivre?a.a_suivre.a_relier:0);
+      if(modal==='home')renderDash()}
+    catch(err){if(!quiet)toast(t('err'))}})();
+  try{await loading}finally{loading=null}}
+/* The activity stream: when something is written, the sky is redrawn a few seconds later. */
+let fresh=0,freshT=null;
+function live(){if(!window.EventSource)return;let es;
+  const start=()=>{es=new EventSource('/v1/flux');es.addEventListener('ecrit',()=>{fresh++;clearTimeout(freshT);freshT=setTimeout(async()=>{const n=fresh;fresh=0;if(document.hidden||drag)return;await load(true);toast(t('t.new',n))},4000)});
+    es.addEventListener('plein',()=>es.close())};
+  start();addEventListener('pagehide',()=>es&&es.close())}
+function whatsNew(n){const v=document.createElement('div');v.className='scrim open';v.style.zIndex=10;
+  v.innerHTML=`<div class="dash narrow" role="dialog" aria-modal="true">${head(t('w.title')+' · '+n.version)}${(n.versions||[]).map(x=>`<div class="day">${esc(x.version)}</div><div class="body"><ul>${(x.points||[]).map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`).join('')}<div class="acts"><button class="btn pri" data-x>${esc(t('w.ok'))}</button></div></div>`;
+  const shut=()=>{v.remove();removeEventListener('keydown',key,true);fetch('/api/compte/nouveautes/vues',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF':CSRF},body:'{}'}).catch(()=>{})};
+  const key=e=>{if(e.key==='Escape'){e.stopPropagation();shut()}};
+  v.addEventListener('click',e=>{if(e.target===v||e.target.closest('[data-x]'))shut()});addEventListener('keydown',key,true);document.body.appendChild(v);v.querySelector('.btn').focus()}
+
+resize();markSpace();applyLang();
+cam.dist=2600;cam.pitch=.9;flyTo({dist:1080,pitch:.46},2600);
+requestAnimationFrame(frame);
+await load();
+store.set('visite',new Date().toISOString());
+const deep=location.pathname.match(/^\/e\/(\d{1,12})$/);if(deep)openNote(+deep[1],true);
+live();
+if(NEWS)setTimeout(()=>whatsNew(NEWS),900);
+})();
+</script>
+</body>
+</html>
