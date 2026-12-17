@@ -144,6 +144,11 @@ test('en-têtes de sécurité et pages servies par le socle', async () => {
   const ailleurs = await admin.post('/v1/notes', { title: 'Note rangée ailleurs', ns: 'autre' });
   assert.equal((await admin.get('/v1/entry?id=' + ailleurs.json.id)).json.ns, 'shared', 'un espace inconnu retombe sur l’espace partagé');
   assert.ok((await admin.get('/api/compte/admin/journal')).json.lignes.some(l => l.action === 'note.ecrire'), 'écriture au journal');
+  // Tri automatique (4.18) : une note sans espace demandé est rangée seule (les envois des services : test/tri.test.mjs).
+  const guide = '# Trunk SIP\n\nCe guide décrit la déclaration.\n\n## Prérequis\n\nUn compte.\n\n## Étapes\n\n1. Ouvrir\n2. Ajouter\n3. Saisir\n';
+  const noteDoc = await admin.post('/v1/notes', { title: 'Procédure de sauvegarde du pare-feu', body: guide });
+  assert.equal(noteDoc.json.ns, 'savoir', 'une note qui est une procédure va au savoir');
+  assert.equal(note.json.ns, 'shared');
   // La galaxie et son accueil (4.13) : des comptes lus dans la base, et le nom de la personne connectée.
   const gal = await fetch(inst.url('/galaxie'), { headers: { cookie } });
   assert.equal(gal.status, 200);

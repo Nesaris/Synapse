@@ -15,6 +15,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { open } = require('./db.js');
 const ingest = require('./ingest.js');
+const NAT = require('./nature.js');
 const { search, parse: analyseRequete } = require('./search.js');
 const VEC = require('./vecteurs.js');
 const CALC = require('./calcul.js');
@@ -479,13 +480,13 @@ const routes = {
       return send(res, 429, { error: 'file saturée', pending }, { 'Retry-After': '30' });
 
     const body = await readBody(req);
-    const ns = espaceEcrit(ctx.src, body.ns);
+    const { ns, evt } = espacePour(ctx.src, body, ctx.src.name);
     if (!ns) return send(res, 403, { error: 'espace interdit : ' + String(body.ns).slice(0, 80) });
-    const r = ingest.insert(db, { ...body, ns }, ctx.src.name);
+    const r = ingest.insert(db, evt, ctx.src.name);
     if (!r.ok && r.filtered) return send(res, 202, { filtered: true, reason: r.reason });
     if (!r.ok) return send(res, 400, { error: r.reason || 'refusé' });
     const h = ranger(r, ctx.src, body);
-    send(res, 202, h ? { ...r, hierarchie: resume(h) } : r);
+    send(res, 202, h ? { ...r, ns, hierarchie: resume(h) } : { ...r, ns });
   },
 
   /* Une note écrite à la main dans l'interface (4.18) : un geste humain (membre au moins, session et
@@ -498,14 +499,16 @@ const routes = {
     const b = await readBody(req);
     const titre = String(b.title || '').trim();
     if (titre.length < 2) return send(res, 400, { error: 'titre requis' });
-    const ns = espaceEcrit(ctx.src, b.ns === 'savoir' ? 'savoir' : 'shared');
-    if (!ns) return send(res, 403, { error: 'espace interdit' });
     const tags = (Array.isArray(b.tags) ? b.tags : []).map(t => String(t).replace(/^#/, '').trim()).filter(Boolean).slice(0, 12);
-    const r = ingest.insert(db, { kind: 'note.manuelle', title: titre, body: String(b.body || '').trim(), tags, ns, meta: { auteur: ctx.src.name } }, 'interface');
+    /* Sans espace demandé, la note est triée seule : savoir ou mémoire. */
+    const voulu = b.ns === 'savoir' || b.ns === 'shared' ? b.ns : undefined;
+    const { ns, evt } = espacePour(ctx.src, { kind: 'note.manuelle', title: titre, body: String(b.body || '').trim(), tags, ns: voulu, meta: { auteur: ctx.src.name } }, 'interface');
+    if (!ns) return send(res, 403, { error: 'espace interdit' });
+    const r = ingest.insert(db, evt, 'interface');
     if (!r.ok) return send(res, 400, { error: r.reason || 'refusé' });
     if (!r.duplicate) journaliser(ctx.src, 'note.ecrire', 'entree:' + r.id, { ns });
     ranger(r, ctx.src, {});
-    send(res, 201, { id: r.id, duplicate: !!r.duplicate });
+    send(res, 201, { id: r.id, duplicate: !!r.duplicate, ns });
   },
 
   'POST /v1/ingest/batch': async (req, res, ctx) => {
@@ -520,9 +523,9 @@ const routes = {
       return send(res, 429, { error: 'file saturée', pending }, { 'Retry-After': '30' });
     const out = [];
     for (const e of events) {
-      const ns = espaceEcrit(ctx.src, e && e.ns);
+      const { ns, evt } = espacePour(ctx.src, e, ctx.src.name);
       if (!ns) { out.push({ ok: false, reason: 'espace interdit' }); continue; }
-      const r = ingest.insert(db, { ...e, ns }, ctx.src.name);
+      const r = ingest.insert(db, evt, ctx.src.name);
       ranger(r, ctx.src, e);
       out.push(r);
     }
@@ -1817,6 +1820,26 @@ function espaceEcrit(src, ns) {
   /* Les fiches ne s'écrivent que par le tamis. */
   if (n.startsWith('h:')) return null;
   return ESPACE.test(n) && nsAllowed(src, n) ? n : null;
+}
+
+/* L'espace d'une écriture. Nommé par l'envoi, il est respecté. Absent, la
+   nature de l'entrée le choisit (src/nature.js) : un événement va dans la
+   mémoire, une documentation dans le savoir. Un fait déjà connu de la
+   mémoire y reste : le rejeu d'une file ne crée pas un double ailleurs. */
+function espacePour(src, e, source) {
+  const evt = e && typeof e === 'object' ? e : {};
+  if (evt.ns !== undefined && evt.ns !== null && evt.ns !== '') { const ns = espaceEcrit(src, evt.ns); return { ns, evt: { ...evt, ns } }; }
+  const n = NAT.nature(evt);
+  let ns = n.espace;
+  if (ns === 'savoir') {
+    let connu = false;
+    try { connu = !!db.prepare('SELECT 1 FROM entries WHERE hash=?').get(ingest.normalize({ ...evt, ns: 'shared' }, source).hash); } catch { /* entrée incomplète : insert la refusera */ }
+    if (connu) ns = 'shared';
+  }
+  ns = espaceEcrit(src, ns);
+  if (ns !== 'savoir') return { ns, evt: { ...evt, ns } };
+  const meta = evt.meta && typeof evt.meta === 'object' && !Array.isArray(evt.meta) ? evt.meta : {};
+  return { ns, evt: { ...evt, ns, meta: { ...meta, tri: n.raison.slice(0, 160) } } };
 }
 
 /* L'agent dont on parle : le sien. Seul le Hub, qui relaie ses connexions
