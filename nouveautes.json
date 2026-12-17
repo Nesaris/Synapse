@@ -1,5 +1,18 @@
 [
   {
+    "version": "4.18.0",
+    "date": "2026-12-17",
+    "points": [
+      "Nouvelle interface : la mémoire est un univers. Chaque galaxie regroupe un genre d’entrées (ou une source, au choix dans Personnaliser) ; un clic sur une galaxie l’approche, un clic sur une étoile ouvre l’entrée avec son texte, ses étiquettes et ses liens. Vue planète, croissance de la mémoire rejouée dans le temps, comètes et poussières réglables, mode épuré (touche H).",
+      "Recherche au clavier (Ctrl K ou ⌘K) : les résultats arrivent pendant la frappe, et « Demander à la mémoire » donne la réponse rédigée avec ses sources quand une IA est branchée ; sans IA, les sources seules.",
+      "Accueil chiffré d’après la vraie mémoire : entrées, liens, nouveautés de la semaine, activité des 30 derniers jours, galaxies les plus fournies, entrées les plus reliées, et ce qui a changé depuis ta dernière visite.",
+      "Écrire une note depuis l’interface (bouton « Nouvelle note » ou touche N) : titre, texte, étiquettes. Réservé aux comptes membre et admin ; chaque note est inscrite au journal.",
+      "Tri automatique entre Mémoire et Savoir : quand une entrée arrive sans espace précisé, SYNAPSE la range seul. Une documentation, un guide, une procédure ou une convention va dans Savoir ; une alerte, une panne, un relevé ou un échange va dans Mémoire. Aucune IA : des règles lisibles, dans le doute c’est la mémoire, et un espace demandé par la source est toujours respecté. Les entrées déjà enregistrées ne bougent pas.",
+      "Liens à valider : les rapprochements proposés par SYNAPSE s’acceptent ou s’écartent en un clic, avec un compteur dans le menu ; le compteur et la liste ne concernent que l’espace affiché (Mémoire ou Savoir). Journal jour par jour, « Aujourd’hui », épingles, espace partagé ou savoir.",
+      "La page se met à jour seule quand une entrée arrive. Elle est en anglais, français, espagnol, allemand, portugais et italien, suit la gamme choisie et tient sur téléphone. L’ancienne interface reste disponible (menu → Vue classique)."
+    ]
+  },
+  {
     "version": "4.17.0",
     "date": "2026-12-16",
     "points": [

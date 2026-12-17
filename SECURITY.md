@@ -546,3 +546,14 @@ Aucun contrôle ne change de statut. Aucune route nouvelle, aucun droit modifié
 - correctif : `/v1/brief` appelait une méthode absente du vectoriseur ; l’erreur était absorbée et le briefing ne cherchait que par mots.
 
 Essais : 109 (service), 141 avec le serveur réel et le socle, tous passés. Banc de mesure : `outils/banc-memoire.js`.
+
+## Suivi du 2026-12-17 (4.18.0) : nouvelle interface, note écrite par une personne
+
+- la page de la mémoire (`ui/index.html`) est refaite : un seul fichier, script en ligne sous nonce, dessin sur un canevas 2D ; aucune ressource tierce, la CSP n’est pas modifiée ; l’ancienne page est servie à `/classique`, aux mêmes conditions (session complète) ;
+- tout ce qui vient de la mémoire (titres, textes, étiquettes, sources, détails des liens proposés) est échappé avant d’être posé dans la page ; le texte d’une entrée n’est jamais interprété comme du HTML ;
+- nouvelle route `POST /v1/notes` : réservée aux personnes (session complète, anti-CSRF, rôle membre au moins), limitée à 30 par minute et par compte, corps validé par schéma (titre 300, texte 60 000, 12 étiquettes), espace limité à `shared` ou `savoir` selon les droits du compte, écriture inscrite au journal (`note.ecrire`). Un jeton de machine n’y a pas accès ; un compte en lecture reçoit 403 ;
+- tri automatique de l’espace (`src/nature.js`) : sans espace demandé, des règles fixes (genre, étiquettes, titre, structure du texte) choisissent `savoir` ou `shared` ; aucun modèle, rien ne sort du service ; le contrôle des droits d’écriture sur l’espace retenu est inchangé (`espaceEcrit`), un espace demandé est respecté, un fait déjà connu de la mémoire y reste (pas de double au rejeu) ; la raison du tri est gardée dans les métadonnées de l’entrée (`tri`) ;
+- aucune route de modification ou de suppression n’est ajoutée ; l’interface n’en propose pas ;
+- préférences de la page (langue, réglages d’affichage, épingles, date de la dernière visite) gardées dans le stockage local du navigateur : ni secret, ni contenu d’entrée hormis le titre des épingles.
+
+Essais : la page servie, `/classique`, la note (anti-CSRF, rôles, schéma, journal) dans `test/serveur.test.mjs` et `test/balayage.test.mjs`.
