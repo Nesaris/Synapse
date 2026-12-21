@@ -557,3 +557,7 @@ Essais : 109 (service), 141 avec le serveur réel et le socle, tous passés. Ban
 - préférences de la page (langue, réglages d’affichage, épingles, date de la dernière visite) gardées dans le stockage local du navigateur : ni secret, ni contenu d’entrée hormis le titre des épingles.
 
 Essais : la page servie, `/classique`, la note (anti-CSRF, rôles, schéma, journal) dans `test/serveur.test.mjs` et `test/balayage.test.mjs`.
+
+## 4.18.1 · Service update notices
+
+Only the configured Hub can send an update notice. A signed-in administrator can read it. Notices expire after three minutes without renewal. The link opens the Hub for confirmation and contains no credentials.

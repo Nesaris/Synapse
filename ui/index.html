@@ -235,7 +235,19 @@ button.kpi:hover{border-color:var(--line2);border-left-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.noted .hint,body.noted .count{opacity:0;pointer-events:none}
 @media(max-width:860px){.tools .modk{display:none}}
+.update-bar{position:fixed;inset:0 0 auto;z-index:7}
+body:has(.update-bar:not([hidden])) :is(.side,.tools,.crumb,.menu-btn,.pop,.panel){margin-top:var(--update-height)}
 </style>
+<link rel="stylesheet" href="/v/__VERSION__/socle/updates.css">
+<script type="module" nonce="__NONCE__">
+import { updateNotice } from '/v/__VERSION__/socle/updates.js';
+const status = await fetch('/api/compte/etat').then(r => r.json()).catch(() => null);
+if (status?.session?.niveau === 'complet' && status.session.compte.role === 'admin') {
+  const updates = updateNotice('/api/compte/update', status.session.compte.identifiant);
+  document.body.prepend(updates.bar);
+  new ResizeObserver(() => document.body.style.setProperty('--update-height', updates.bar.offsetHeight + 'px')).observe(updates.bar);
+}
+</script>
 </head>
 <body>
 <canvas id="c" aria-label="Memory universe"></canvas>

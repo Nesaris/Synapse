@@ -89,6 +89,15 @@ button.s{padding:7px 12px;font-size:9.5px}
 #renfort input{width:100%;margin:8px 0 4px}
 #renfort .err{color:#ff5c7a;min-height:1.2em;font-size:12px}
 </style>
+<link rel="stylesheet" href="/v/__VERSION__/socle/updates.css">
+<script type="module" nonce="__NONCE__">
+import { updateNotice } from '/v/__VERSION__/socle/updates.js';
+const status = await fetch('/api/compte/etat').then(r => r.json()).catch(() => null);
+if (status?.session?.niveau === 'complet' && status.session.compte.role === 'admin') {
+  const updates = updateNotice('/api/compte/update', status.session.compte.identifiant);
+  document.querySelector('.wrap > header').after(updates.settings);
+}
+</script>
 </head>
 <body>
 <div class="wrap">
