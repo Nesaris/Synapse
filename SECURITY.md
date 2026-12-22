@@ -561,3 +561,5 @@ Essais : la page servie, `/classique`, la note (anti-CSRF, rôles, schéma, jour
 ## 4.18.1 · Service update notices
 
 Only the configured Hub can send an update notice. A signed-in administrator can read it. Notices expire after three minutes without renewal. The link opens the Hub for confirmation and contains no credentials.
+
+The base image moves from Node.js 24.22.3 to 24.24.0, still pinned by the digest of its multi-architecture index: the image scan of the release (grype, high severity, fixed flaws only) refuses 24.22.3.
