@@ -563,3 +563,7 @@ Essais : la page servie, `/classique`, la note (anti-CSRF, rôles, schéma, jour
 Only the configured Hub can send an update notice. A signed-in administrator can read it. Notices expire after three minutes without renewal. The link opens the Hub for confirmation and contains no credentials.
 
 The base image moves from Node.js 24.22.3 to 24.24.0, still pinned by the digest of its multi-architecture index: the image scan of the release (grype, high severity, fixed flaws only) refuses 24.22.3.
+
+## 4.19.0 · Security flaw notices
+
+The Hub notice can now also carry the known flaws of the running version, with or without an update: identifier, severity, score, and whether the offered update fixes them. Same channel and same rules: only the configured Hub can send it, only a signed-in administrator can read it, and it expires after three minutes without renewal. At most twenty entries are accepted, each field is checked against a strict format, a notice that does not fit is refused whole, and everything is displayed as text. The body limit of that single route goes from 2 to 4 KB.
